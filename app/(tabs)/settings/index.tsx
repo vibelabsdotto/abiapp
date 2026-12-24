@@ -305,7 +305,8 @@ export default function SettingsScreen() {
           <ListRow
             title={t("settings.state")}
             value={stateName}
-            valueMaxWidth="62%"
+            // Long names wrap at their hyphen, "Bundesland" stays whole.
+            valueMaxWidth="48%"
             leading={<SettingsIcon icon={MapIcon} />}
             chevron
             onPress={openProfile}

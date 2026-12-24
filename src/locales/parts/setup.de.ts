@@ -159,7 +159,7 @@ export const setupDE = {
       addCustom: "Eigenes Fach hinzufügen",
       customName: "Name des Fachs",
       customField: "Aufgabenfeld",
-      chooseField: "Aufgabenfeld wählen",
+      chooseField: "Wählen",
       fieldMissing: "Wähle noch das Aufgabenfeld für „{{name}}“.",
       add: "Hinzufügen",
       remove: "Entfernen",

@@ -159,7 +159,7 @@ export const setupEN = {
       addCustom: "Add your own subject",
       customName: "Subject name",
       customField: "Field",
-      chooseField: "Choose field",
+      chooseField: "Choose",
       fieldMissing: "Choose the field for “{{name}}”.",
       add: "Add",
       remove: "Remove",

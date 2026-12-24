@@ -350,8 +350,10 @@ const styles = StyleSheet.create({
   },
   name: {
     flexDirection: "row",
+    // Small phones: the weight moves below a name that needs the whole line.
+    flexWrap: "wrap",
     alignItems: "center",
-    gap: 6,
+    columnGap: 6,
     paddingRight: 4,
   },
   nameText: {

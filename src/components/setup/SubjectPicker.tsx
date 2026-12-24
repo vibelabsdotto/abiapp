@@ -209,7 +209,7 @@ const CustomSubjectForm = ({
       />
       <View style={[styles.separator, { backgroundColor: colors.separator }]} />
       <NativeMenu
-        title={t("setup.subjects.chooseField")}
+        title={t("setup.subjects.customField")}
         actions={fieldActions}
         onSelect={(id) => onType({ name, field: id as SubjectField })}
         fullWidth
@@ -224,7 +224,7 @@ const CustomSubjectForm = ({
                     styles.pickerText,
                     { color: colors.textSecondary },
                   ]}
-                  numberOfLines={1}
+                  numberOfLines={2}
                 >
                   {field
                     ? t(`setup.subjects.fields.${field}`)
