@@ -106,6 +106,8 @@ export const ListRow = ({
       <Text
         // Same cap as the title so the value never outgrows it.
         maxFontSizeMultiplier={FontScale.heading}
+        // "Nordrhein-Westfalen" breaks after its hyphen, like the title.
+        android_hyphenationFrequency="normal"
         style={[
           Type.body,
           styles.value,
