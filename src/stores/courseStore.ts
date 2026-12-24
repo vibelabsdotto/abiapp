@@ -51,9 +51,14 @@ import {
   type SubjectRecord,
 } from "@services/database";
 
+import { resultOwners, type SlotAssignment } from "@utils/examResults";
 import { defaultSubjectColor } from "@utils/subjectColor";
 
-import { defaultHalfYearsOf, requireRuleset } from "./domainAccess";
+import {
+  defaultHalfYearsOf,
+  requireRuleset,
+  usableExamSlots,
+} from "./domainAccess";
 import { useExamStore } from "./examStore";
 import { useProfileStore } from "./profileStore";
 
@@ -94,10 +99,12 @@ interface CourseState {
   setElevatedSubjects: (subjectIds: readonly string[]) => Promise<void>;
   /**
    * Replaces all exam slot assignments (unlisted slots become empty). Exam
-   * results move with their subjects.
+   * results move with their subjects. `owners`: whose results they are, for
+   * callers that change the exam variant first.
    */
   assignExamSlots: (
     assignment: Partial<Record<ExamSlot, string | null>>,
+    owners?: SlotAssignment,
   ) => Promise<void>;
   /** Share of Klausuren in the half-year prognosis, 0..100. */
   setExamWeight: (subjectId: string, percent: number) => Promise<void>;
@@ -193,10 +200,30 @@ const validateGrade = (
   assertOptionalDate(input.date);
 };
 
-/** Ids of subjects with grades, an official result or a goal. */
+/** Subject that owns the exam result of each slot in the saved setup. */
+export function savedResultOwners(): SlotAssignment {
+  const profile = useProfileStore.getState().profile;
+  return resultOwners(
+    useCourseStore.getState().subjects,
+    profile && usableExamSlots(profile),
+  );
+}
+
+/** Slot whose exam result belongs to the subject, null without a result. */
+export function examResultSlotOf(subjectId: string): ExamSlot | null {
+  const owners = savedResultOwners();
+  const result = useExamStore
+    .getState()
+    .results.find(({ slot }) => owners[slot] === subjectId);
+  return result?.slot ?? null;
+}
+
+/** Ids of subjects with grades, an official result, a goal or an exam result. */
 export function subjectsWithData(data: {
   courses: readonly CourseRecord[];
   grades: readonly GradeRecord[];
+  results: readonly { slot: string }[];
+  owners: SlotAssignment;
 }): Set<string> {
   const ids = new Set<string>();
   for (const grade of data.grades) ids.add(grade.subjectId);
@@ -204,6 +231,10 @@ export function subjectsWithData(data: {
     if (course.officialPoints !== null || course.targetPoints !== null) {
       ids.add(course.subjectId);
     }
+  }
+  for (const { slot } of data.results) {
+    const owner = data.owners[slot];
+    if (owner) ids.add(owner);
   }
   return ids;
 }
@@ -349,7 +380,8 @@ export const useCourseStore = create<CourseState>()((set, get) => {
     },
 
     removeSubject: async (id) => {
-      await writeTransaction((db) => deleteSubject(db, id));
+      const resultSlot = examResultSlotOf(id);
+      await writeTransaction((db) => deleteSubject(db, id, resultSlot));
       await Promise.all([refresh(ALL_PARTS), useExamStore.getState().load()]);
     },
 
@@ -370,7 +402,7 @@ export const useCourseStore = create<CourseState>()((set, get) => {
       await refresh(["subjects"]);
     },
 
-    assignExamSlots: async (assignment) => {
+    assignExamSlots: async (assignment, owners = savedResultOwners()) => {
       const used = new Set<string>();
       for (const [slot, subjectId] of Object.entries(assignment)) {
         assertExamSlot(slot);
@@ -384,7 +416,7 @@ export const useCourseStore = create<CourseState>()((set, get) => {
         }
         used.add(subjectId);
       }
-      await writeTransaction((db) => replaceExamSlots(db, assignment));
+      await writeTransaction((db) => replaceExamSlots(db, assignment, owners));
       await Promise.all([
         refresh(["subjects"]),
         useExamStore.getState().load(),

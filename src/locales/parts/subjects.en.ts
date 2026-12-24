@@ -53,11 +53,11 @@ export const subjectsEN = {
     remove: {
       title: "Remove {{name}}?",
       message:
-        "All half-year results and goals of this subject will be deleted.",
+        "All half-year and exam results and goals of this subject will be deleted.",
       messageGrades: {
-        one: "The grade, all half-year results and goals of this subject will be deleted.",
+        one: "The grade, all half-year and exam results and goals of this subject will be deleted.",
         other:
-          "All {{count}} grades, half-year results and goals of this subject will be deleted.",
+          "All {{count}} grades, half-year and exam results and goals of this subject will be deleted.",
       },
       messageEmpty: "This subject has no entries yet.",
       confirm: "Remove",

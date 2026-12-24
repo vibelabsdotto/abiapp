@@ -7,8 +7,9 @@
 // into the first grade ("In welchem Fach?"). Completing the onboarding
 // lets Stack.Protected switch to the tabs.
 
-import React, { useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { useFocusEffect } from "expo-router";
 
 import { CloudBackupSection } from "@components/backup";
 import {
@@ -31,12 +32,24 @@ import {
 } from "@hooks/useEvaluation";
 import { usePastHalfYears, usePastProgress } from "@hooks/usePastResults";
 import { useRuleset } from "@hooks/useRuleset";
+import { useProfileDraft } from "@hooks/useSetupDraft";
 import { useTranslation } from "@locales/index";
 import { useCourseStore } from "@stores/courseStore";
 import { useFirstGradeIntent } from "@stores/firstGradeIntent";
+import { useOnboardingStory } from "@stores/onboardingStory";
 import { useProfileStore } from "@stores/profileStore";
 import { completeOnboarding } from "@stores/setupActions";
 import { useThemeStore } from "@stores/themeStore";
+
+/**
+ * State and year start from what is saved: a choice left without
+ * "Übernehmen" must not come back when the student goes on from here.
+ */
+const discardProfileDraft = () => {
+  const { profile } = useProfileStore.getState();
+  useProfileDraft.getState().initFrom(profile);
+  if (profile) useOnboardingStory.getState().chooseState(profile.state);
+};
 
 export default function OnboardingDoneScreen() {
   const { t } = useTranslation();
@@ -46,9 +59,14 @@ export default function OnboardingDoneScreen() {
   const { ruleset } = useRuleset();
   const past = usePastHalfYears();
   const finished = past.length === ruleset?.halfYears.length;
+  const finishing = useRef(false);
   useVisit("done");
+  useFocusEffect(useCallback(() => discardProfileDraft(), []));
 
   const finish = async (subjectId: string | null) => {
+    // The menu stays usable while saving: finish only once.
+    if (finishing.current) return;
+    finishing.current = true;
     setSaving(subjectId ? "grade" : "overview");
     try {
       if (subjectId) useFirstGradeIntent.getState().request(subjectId);
@@ -57,6 +75,7 @@ export default function OnboardingDoneScreen() {
       useFirstGradeIntent.getState().take();
       showError(t("setup.saveFailed"), error);
       setSaving(null);
+      finishing.current = false;
     }
   };
 

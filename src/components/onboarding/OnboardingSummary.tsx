@@ -26,7 +26,6 @@ import {
   rulesetVersionLabel,
   useRuleset,
 } from "@hooks/useRuleset";
-import { useProfileDraft } from "@hooks/useSetupDraft";
 import { useTranslation } from "@locales/index";
 import { useCourseStore } from "@stores/courseStore";
 import { componentNeedsSubject } from "@stores/domainAccess";
@@ -45,12 +44,7 @@ const THEME_KEYS: Record<ThemeMode, string> = {
 
 const useEdit = () => {
   const router = useRouter();
-  return (place: OnboardingPlace) => () => {
-    // State and year start from what is saved, not from a choice that was
-    // left without "Übernehmen".
-    useProfileDraft.getState().initFrom(useProfileStore.getState().profile);
-    router.push(hrefOf(place, true));
-  };
+  return (place: OnboardingPlace) => () => router.push(hrefOf(place, true));
 };
 
 /** Exam subjects of the chosen variant: assigned and needed. */

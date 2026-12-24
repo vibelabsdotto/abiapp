@@ -21,7 +21,11 @@ import type {
 import { t } from "@locales/index";
 import type { SubjectRecord } from "@services/database";
 import { subjectsWithData, useCourseStore } from "@stores/courseStore";
-import { componentNeedsSubject, tryDomain } from "@stores/domainAccess";
+import {
+  componentNeedsSubject,
+  tryDomain,
+  usableExamSlots,
+} from "@stores/domainAccess";
 import { useExamStore } from "@stores/examStore";
 import { useProfileStore } from "@stores/profileStore";
 import {
@@ -32,7 +36,7 @@ import {
 
 import { useEngineInput } from "./useEvaluation";
 import { useRuleset } from "./useRuleset";
-import { moveExamResults } from "@utils/examResults";
+import { moveExamResults, resultOwners } from "@utils/examResults";
 import {
   examsDiffer,
   restoreExams,
@@ -154,13 +158,25 @@ function draftSubjectGaps(
   return (result.value?.issues ?? []).filter(isSubjectGap);
 }
 
-/** Subject has grades, an official result or a goal. */
+/** Subject that owns the exam result of each slot in the saved setup. */
+function useResultOwners() {
+  const subjects = useCourseStore((state) => state.subjects);
+  const profile = useProfileStore((state) => state.profile);
+  return useMemo(
+    () => resultOwners(subjects, profile && usableExamSlots(profile)),
+    [profile, subjects],
+  );
+}
+
+/** Subject has grades, an official result, a goal or an exam result. */
 export function useSubjectsWithData(): Set<string> {
   const courses = useCourseStore((state) => state.courses);
   const grades = useCourseStore((state) => state.grades);
+  const results = useExamStore((state) => state.results);
+  const owners = useResultOwners();
   return useMemo(
-    () => subjectsWithData({ courses, grades }),
-    [courses, grades],
+    () => subjectsWithData({ courses, grades, results, owners }),
+    [courses, grades, owners, results],
   );
 }
 
@@ -562,6 +578,7 @@ export function useExamsDraft(kept?: ExamsChoice) {
     restoreExams(kept, elevatedIdsOf(subjects)),
   );
   const results = useExamStore((state) => state.results);
+  const owners = useResultOwners();
   const [variantId, setVariantId] = useState<string | null>(
     (restored ?? initial).variantId,
   );
@@ -654,14 +671,12 @@ export function useExamsDraft(kept?: ExamsChoice) {
 
   /** Names of the subjects whose exam result would be deleted. */
   const lostResults = useMemo(() => {
-    const { lost } = moveExamResults(results, initial.assignment, effective);
+    const { lost } = moveExamResults(results, owners, effective);
     return lost.map((result) => {
-      const subject = subjects.find(
-        (item) => item.id === initial.assignment[result.slot],
-      );
+      const subject = subjects.find((item) => item.id === owners[result.slot]);
       return subject?.name ?? result.slot;
     });
-  }, [effective, initial, results, subjects]);
+  }, [effective, owners, results, subjects]);
 
   const save = useCallback(
     () => assignExamSlots(effective, variant?.id ?? null),

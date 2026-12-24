@@ -52,11 +52,12 @@ export const subjectsDE = {
     },
     remove: {
       title: "{{name}} entfernen?",
-      message: "Alle Halbjahresergebnisse und Ziele des Fachs werden gelöscht.",
+      message:
+        "Alle Halbjahres- und Prüfungsergebnisse und Ziele des Fachs werden gelöscht.",
       messageGrades: {
-        one: "Die eingetragene Note, alle Halbjahresergebnisse und Ziele des Fachs werden gelöscht.",
+        one: "Die eingetragene Note, alle Halbjahres- und Prüfungsergebnisse und Ziele des Fachs werden gelöscht.",
         other:
-          "Alle {{count}} Noten, Halbjahresergebnisse und Ziele des Fachs werden gelöscht.",
+          "Alle {{count}} Noten, Halbjahres- und Prüfungsergebnisse und Ziele des Fachs werden gelöscht.",
       },
       messageEmpty: "Das Fach hat noch keine Einträge.",
       confirm: "Entfernen",

@@ -189,7 +189,7 @@ export const onboardingDE = {
       needValue: "{{points}} Punkte",
       needText: "in allen offenen Kursen und Prüfungen.",
       needUnreachable:
-        "Mit 15 Punkten überall reicht es nicht für {{grade}}. Du kannst dein Ziel jederzeit ändern.",
+        "Auch mit 15 Punkten in allem, was noch offen ist, reicht es nicht für {{grade}}. Du kannst dein Ziel jederzeit ändern.",
       fixFirst:
         "Sobald der rote Hinweis erledigt ist, siehst du, was du für {{grade}} brauchst.",
       firstGrade: "Erste Note eintragen",

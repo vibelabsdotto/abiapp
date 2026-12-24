@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { moveExamResults } from "../examResults";
+import { moveExamResults, resultOwners } from "../examResults";
 
 const result = (slot: string, mainPoints: number) => ({ slot, mainPoints });
 
@@ -38,5 +38,21 @@ describe("moveExamResults", () => {
     );
     expect(kept).toEqual([]);
     expect(lost).toEqual([result("P5", 11)]);
+  });
+
+  it("does not give the BLL result to a subject left over in its slot", () => {
+    // "bi" was the oral P5 before the student switched to the BLL.
+    const owners = resultOwners(
+      [
+        { id: "ma", examSlot: "P1" },
+        { id: "bi", examSlot: "P5" },
+      ],
+      new Set(["P1", "P2", "P3", "P4"]),
+    );
+    const bll = [result("P5", 11)];
+    expect(owners).toEqual({ P1: "ma" });
+    expect(moveExamResults(bll, owners, { P1: "ma", P4: "bi" }).kept).toEqual(
+      bll,
+    );
   });
 });

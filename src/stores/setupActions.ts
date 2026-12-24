@@ -29,7 +29,11 @@ import {
 } from "@services/analytics/appEvents";
 import { entryCount } from "@services/engagement/engagementPlan";
 
-import { subjectsWithData, useCourseStore } from "./courseStore";
+import {
+  savedResultOwners,
+  subjectsWithData,
+  useCourseStore,
+} from "./courseStore";
 import {
   defaultHalfYearsOf,
   errorMessage,
@@ -170,7 +174,12 @@ export async function syncCatalogSubjects(
     requireRuleset(profile.rulesetId).catalog.map((entry) => entry.key),
   );
   const courseStore = useCourseStore.getState();
-  const withData = subjectsWithData(courseStore);
+  const withData = subjectsWithData({
+    courses: courseStore.courses,
+    grades: courseStore.grades,
+    results: useExamStore.getState().results,
+    owners: savedResultOwners(),
+  });
   const wanted = new Set(keys);
   const issues: Issue[] = [];
   const toRemove: SubjectRecord[] = [];
@@ -181,7 +190,7 @@ export async function syncCatalogSubjects(
       issues.push({
         code: "setup.subject.keptWithData",
         severity: "warning",
-        message: `${subject.name} bleibt erhalten, weil schon Noten eingetragen sind.`,
+        message: `${subject.name} bleibt erhalten, weil schon Einträge vorhanden sind.`,
         subjectId: subject.id,
       });
     } else {
@@ -190,7 +199,8 @@ export async function syncCatalogSubjects(
   }
   if (toRemove.length > 0) {
     await writeTransaction(async (db) => {
-      for (const subject of toRemove) await deleteSubject(db, subject.id);
+      // Without data: no exam result either.
+      for (const { id } of toRemove) await deleteSubject(db, id, null);
     });
     await Promise.all([courseStore.refresh(), useExamStore.getState().load()]);
   }
@@ -207,10 +217,12 @@ export async function assignExamSlots(
   assignment: Partial<Record<ExamSlot, string | null>>,
   examVariantId?: string | null,
 ): Promise<void> {
+  // The variant decides whose results they are: read it before the change.
+  const owners = savedResultOwners();
   if (examVariantId !== undefined) {
     await useProfileStore.getState().setExamVariant(examVariantId);
   }
-  await useCourseStore.getState().assignExamSlots(assignment);
+  await useCourseStore.getState().assignExamSlots(assignment, owners);
 }
 
 /** Onboarding step "Fertig". */

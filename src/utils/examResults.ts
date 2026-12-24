@@ -7,9 +7,26 @@ export type SlotAssignment = Readonly<
 >;
 
 /**
+ * Subject that owns the result of each slot. `usable`: slots of the chosen
+ * exam variant that take a subject (null: unknown, all do). A subject can
+ * still hold a slot the variant fills without one (Besondere Lernleistung);
+ * the result there is not the subject's.
+ */
+export function resultOwners(
+  subjects: readonly { id: string; examSlot: string | null }[],
+  usable: ReadonlySet<string> | null,
+): SlotAssignment {
+  const owners: Record<string, string> = {};
+  for (const { id, examSlot } of subjects) {
+    if (examSlot && (!usable || usable.has(examSlot))) owners[examSlot] = id;
+  }
+  return owners;
+}
+
+/**
  * Results after the exam subjects changed from `before` to `after`:
  * `kept` with their new slot, `lost` those whose subject is no exam subject
- * any more. A result without a subject (Besondere Lernleistung) keeps its
+ * any more. `before` comes from `resultOwners`. A result without a subject (Besondere Lernleistung) keeps its
  * slot unless another result moves there.
  */
 export function moveExamResults<T extends { slot: string }>(
