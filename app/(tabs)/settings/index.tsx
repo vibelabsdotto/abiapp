@@ -13,12 +13,13 @@ import {
   Banknote,
   BookOpenText,
   Calendar,
-  ChevronsUpDown,
+  ChartPie,
   CodeXml,
   Download,
   FileText,
   GraduationCap,
   Hand,
+  History,
   Info,
   Languages,
   Lightbulb,
@@ -46,6 +47,7 @@ import { AccentPicker } from "@components/settings/AccentPicker";
 import { SettingsIcon } from "@components/settings/SettingsIcon";
 import type { MenuSymbol } from "@constants/menuIcons";
 import {
+  ExamWeightRow,
   confirmAsync,
   elevatedPlural,
   importBackupInteractive,
@@ -58,6 +60,7 @@ import {
   Chip,
   IssueBanner,
   ListRow,
+  PickerValue,
   Section,
   formatGrade,
 } from "@components/ui";
@@ -70,6 +73,7 @@ import {
   rulesetVersionLabel,
   useRuleset,
 } from "@hooks/useRuleset";
+import { usePastProgress } from "@hooks/usePastResults";
 import { useProfileDraft } from "@hooks/useSetupDraft";
 import { useTranslation } from "@locales/index";
 import { deleteAllData, exportBackup } from "@services/backup/backupService";
@@ -137,6 +141,7 @@ export default function SettingsScreen() {
   const subjects = useCourseStore((state) => state.subjects);
   const { ruleset } = useRuleset();
   const { issues } = useSetupIssues();
+  const past = usePastProgress();
 
   const states = useMemo(() => listStates(), []);
   const stateName =
@@ -288,18 +293,6 @@ export default function SettingsScreen() {
     Application.nativeBuildVersion ?? "–"
   })`;
 
-  const pickerValue = (label: string) => (
-    <View style={styles.pickerValue}>
-      <Text
-        style={[styles.valueText, { color: colors.textSecondary }]}
-        numberOfLines={1}
-      >
-        {label}
-      </Text>
-      <ChevronsUpDown size={16} color={colors.textSecondary} />
-    </View>
-  );
-
   const elevatedTitle = elevatedPlural(ruleset, locale);
 
   return (
@@ -373,6 +366,19 @@ export default function SettingsScreen() {
             chevron
             onPress={() => open("/setup/exams")}
           />
+          {past.total > 0 ? (
+            <ListRow
+              title={t("setup.past.title")}
+              value={t("settings.examsCount", {
+                count: past.filled,
+                total: past.total,
+              })}
+              leading={<SettingsIcon icon={History} />}
+              chevron
+              onPress={() => open("/setup/history")}
+            />
+          ) : null}
+          <ExamWeightRow leading={<SettingsIcon icon={ChartPie} />} />
         </Section>
       ) : null}
       {setupIssue ? (
@@ -422,7 +428,7 @@ export default function SettingsScreen() {
               title={t("settings.theme")}
               accessibilityLabel={`${t("settings.theme")}, ${t(THEME_LABEL_KEYS[themeMode])}`}
               leading={<SettingsIcon icon={SunMoon} />}
-              trailing={pickerValue(t(THEME_LABEL_KEYS[themeMode]))}
+              trailing={<PickerValue label={t(THEME_LABEL_KEYS[themeMode])} />}
             />
           }
         />
@@ -439,7 +445,9 @@ export default function SettingsScreen() {
               title={t("settings.language")}
               accessibilityLabel={`${t("settings.language")}, ${t(LANGUAGE_LABEL_KEYS[languageMode])}`}
               leading={<SettingsIcon icon={Languages} />}
-              trailing={pickerValue(t(LANGUAGE_LABEL_KEYS[languageMode]))}
+              trailing={
+                <PickerValue label={t(LANGUAGE_LABEL_KEYS[languageMode])} />
+              }
             />
           }
         />
@@ -537,7 +545,7 @@ export default function SettingsScreen() {
               <ListRow
                 title={t("settings.seedDemo")}
                 leading={<SettingsIcon icon={WandSparkles} />}
-                trailing={pickerValue(profile?.state ?? "SN")}
+                trailing={<PickerValue label={profile?.state ?? "SN"} />}
               />
             }
           />
@@ -590,16 +598,6 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   content: {
     paddingBottom: 32,
-  },
-  pickerValue: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    maxWidth: "55%",
-  },
-  valueText: {
-    fontSize: 17,
-    flexShrink: 1,
   },
   footer: {
     gap: 4,

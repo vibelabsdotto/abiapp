@@ -10,6 +10,7 @@ import {
   StyleSheet,
   Text,
   View,
+  type ScrollViewInstance,
 } from "react-native";
 import { Stack } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
@@ -18,6 +19,7 @@ import Animated, { FadeIn } from "react-native-reanimated";
 
 import { AndroidKeyboardAvoider } from "@components/common/AndroidKeyboardAvoider";
 import { Button } from "@components/common/Button";
+import { StoryHeading } from "@components/onboarding/story/StoryHeading";
 import {
   NativeMenu,
   type NativeMenuAction,
@@ -67,9 +69,7 @@ export const CodeBadge = ({
 export const IntroText = ({ text }: { text: string }) => {
   const colors = useThemeStore((state) => state.colors);
   return (
-    <Text style={[Type.body, styles.intro, { color: colors.textSecondary }]}>
-      {text}
-    </Text>
+    <Text style={[Type.body, { color: colors.textSecondary }]}>{text}</Text>
   );
 };
 
@@ -90,8 +90,9 @@ interface FooterMenu {
 }
 
 interface OnboardingStepProps {
-  title: string;
-  /** 1-based step number; omitted on welcome and done. */
+  /** Page heading, usually a question; story pages draw their own. */
+  title?: string;
+  /** 1-based step number; omitted on done and while editing from there. */
   step?: number;
   totalSteps?: number;
   intro?: string;
@@ -100,13 +101,11 @@ interface OnboardingStepProps {
   /** Replaces `primary` with a button that opens a native menu. */
   primaryMenu?: FooterMenu;
   secondary?: FooterAction;
+  /** Pinned above the buttons (the keypad of "Bisherige Halbjahre"). */
+  accessory?: React.ReactNode;
   /** Extra line above the buttons (e.g. "Wähle mindestens 5 Fächer."). */
   footerNote?: string;
-  /**
-   * iOS: lift a focused text field above the keyboard. Only for steps with
-   * a text field; on other steps the inset adjustment collapses the large
-   * title when the screen is pushed.
-   */
+  /** iOS: lift a focused text field above the keyboard. */
   keyboardAware?: boolean;
   /**
    * Story pages that change in place (question, then its scene): the bar
@@ -123,15 +122,18 @@ interface OnboardingStepProps {
    * progress head and the footer. Story scenes fit their stage into it.
    */
   onRoom?: (height: number) => void;
+  /** Scroll view of the page (to bring a cell into view). */
+  scrollRef?: React.Ref<ScrollViewInstance>;
   /** Quiet "Überspringen" top right in the header (story pages). */
   onSkip?: () => void;
   children: React.ReactNode;
 }
 
 /**
- * One onboarding step: native large-title header, progress, scrolling
- * content and a pinned footer. Single-choice steps without `primary`
- * advance on the tap itself; all others advance with the footer button.
+ * One onboarding step: native header with back, progress with its number,
+ * the heading as a question, scrolling content and a pinned footer.
+ * Single-choice steps without `primary` advance on the tap itself; all
+ * others advance with the footer button.
  */
 export const OnboardingStep = ({
   title,
@@ -141,11 +143,13 @@ export const OnboardingStep = ({
   primary,
   primaryMenu,
   secondary,
+  accessory,
   footerNote,
   keyboardAware = false,
   inPlace = false,
   fill = false,
   onRoom,
+  scrollRef,
   onSkip,
   children,
 }: OnboardingStepProps) => {
@@ -169,16 +173,15 @@ export const OnboardingStep = ({
   useEffect(() => {
     if (room > 0) onRoom?.(room);
   }, [room, onRoom]);
-  const hasFooter = Boolean(primary || primaryMenu || secondary || footerNote);
+  const hasFooter = Boolean(
+    primary || primaryMenu || secondary || accessory || footerNote,
+  );
 
-  // ScrollView and footer are direct children of the screen (fragment):
-  // the native large title only collapses when the scroll view is the
-  // screen's first subview.
   return (
     <>
       <Stack.Screen
         options={{
-          title,
+          title: "",
           // Android drops text-only toolbar items: a header view there.
           headerRight:
             onSkip && Platform.OS === "android"
@@ -201,6 +204,7 @@ export const OnboardingStep = ({
       ) : null}
       <AndroidKeyboardAvoider enabled={keyboardAware}>
         <ScrollView
+          ref={scrollRef}
           style={[styles.flex, { backgroundColor: colors.background }]}
           onLayout={
             fill
@@ -222,32 +226,38 @@ export const OnboardingStep = ({
               : null,
           ]}
         >
-          {step !== undefined || intro ? (
+          {step !== undefined && totalSteps ? (
             <View
-              style={styles.head}
+              style={styles.progress}
               onLayout={
                 fill
                   ? (event) => setHeadHeight(event.nativeEvent.layout.height)
                   : undefined
               }
             >
-              {step !== undefined && totalSteps ? (
-                <View style={styles.progress}>
-                  <ProgressBar
-                    value={step}
-                    max={totalSteps}
-                    height={4}
-                    animated={inPlace}
-                    accessibilityLabel={t("onboarding.step", {
-                      step,
-                      total: totalSteps,
-                    })}
-                  />
-                </View>
-              ) : null}
-              {intro ? <IntroText text={intro} /> : null}
+              <View style={styles.bar}>
+                <ProgressBar
+                  value={step}
+                  max={totalSteps}
+                  height={4}
+                  animated={inPlace}
+                  accessibilityLabel={t("onboarding.step", {
+                    step,
+                    total: totalSteps,
+                  })}
+                />
+              </View>
+              <Text
+                accessibilityElementsHidden
+                importantForAccessibility="no"
+                maxFontSizeMultiplier={FontScale.badge}
+                style={[NumberType.small, { color: colors.textSecondary }]}
+              >
+                {t("onboarding.stepShort", { step, total: totalSteps })}
+              </Text>
             </View>
           ) : null}
+          {title ? <StoryHeading title={title} subtitle={intro} /> : null}
           {children}
         </ScrollView>
       </AndroidKeyboardAvoider>
@@ -267,8 +277,10 @@ export const OnboardingStep = ({
             },
           ]}
         >
+          {accessory}
           {footerNote ? (
             <Text
+              accessibilityLiveRegion="polite"
               style={[
                 Type.footnote,
                 styles.note,
@@ -370,15 +382,15 @@ const styles = StyleSheet.create({
     paddingBottom: CONTENT_PADDING_BOTTOM,
     gap: CONTENT_GAP,
   },
-  head: {
-    gap: 6,
+  progress: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
     paddingHorizontal: 4,
   },
-  progress: {
-    gap: 8,
-    marginBottom: 4,
+  bar: {
+    flex: 1,
   },
-  intro: {},
   footer: {
     paddingHorizontal: 16,
     paddingTop: 12,

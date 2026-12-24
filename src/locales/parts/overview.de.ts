@@ -58,6 +58,7 @@ export const overviewDE = {
       notTaken: "In {{name}} belegst du keine Fächer.",
     },
     empty: {
+      past: "Bisherige Halbjahre eintragen",
       title: "Noch keine Noten",
       message:
         "Trage deine erste Note ein. AbiApp rechnet daraus deinen Schnitt nach den Regeln von {{state}}.",

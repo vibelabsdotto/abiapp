@@ -1,31 +1,32 @@
 // Onboarding result: from "keine Ahnung" to "ich weiß, was ich brauche".
-// A short build-up names what was really set up (rules, subjects, exams,
-// goal; about 1.5 s, none with Reduce Motion), then the goal as the arch
-// and what it takes: the uniform average needed in all open courses and
-// exams (targetAnalysis). Summary below, then straight into the first
-// grade ("In welchem Fach?"). Completing the onboarding lets
-// Stack.Protected switch to the tabs.
+// With results of past half-years the arch shows the real prognosis with
+// the goal marked on it, without them the goal itself. Below it what it
+// takes from here: the uniform average needed in all open courses and
+// exams (targetAnalysis). Then what is still open, everything that was set
+// up (each row can be changed) and the backup. The button leads straight
+// into the first grade ("In welchem Fach?"). Completing the onboarding
+// lets Stack.Protected switch to the tabs.
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
-import { Check } from "lucide-react-native";
 import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
 
-import { OnboardingSummary } from "@components/onboarding/OnboardingSummary";
+import { CloudBackupSection } from "@components/backup";
+import {
+  OnboardingIssues,
+  OnboardingSummary,
+} from "@components/onboarding/OnboardingSummary";
+import { useVisit } from "@components/onboarding/steps";
 import { OnboardingStep, showError } from "@components/setup";
-import { isMissingSubjectIssue } from "@components/overview/data";
 import {
   GradeHero,
-  Icon,
-  IssueBanner,
   formatGrade,
   useSubjectVisualResolver,
 } from "@components/ui";
 import { FontScale, NumberType, Type } from "@constants/typography";
 import { minPointsForGrade } from "@domain/index";
 import { useEvaluation, useTargetAnalysis } from "@hooks/useEvaluation";
-import { useRuleset } from "@hooks/useRuleset";
+import { usePastProgress } from "@hooks/usePastResults";
 import { useTranslation } from "@locales/index";
 import { useCourseStore } from "@stores/courseStore";
 import { useFirstGradeIntent } from "@stores/firstGradeIntent";
@@ -33,53 +34,13 @@ import { useProfileStore } from "@stores/profileStore";
 import { completeOnboarding } from "@stores/setupActions";
 import { useThemeStore } from "@stores/themeStore";
 
-/** Delay between the build-up lines, and before the result. */
-const BUILD_STEP_MS = 330;
-
 export default function OnboardingDoneScreen() {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
-  const { ruleset } = useRuleset();
-  const { analysis } = useTargetAnalysis();
-  const colors = useThemeStore((state) => state.colors);
-  const targetTenths = useProfileStore(
-    (state) => state.profile?.targetTenths ?? null,
-  );
   const subjects = useCourseStore((state) => state.subjects);
   const visualFor = useSubjectVisualResolver();
   const [saving, setSaving] = useState<"grade" | "overview" | null>(null);
-  // A mandatory inclusion without a matching subject (BY W-Seminar, art or
-  // music): say it now, not only later on the overview.
-  const { evaluation } = useEvaluation();
-  const missing = (evaluation?.issues ?? []).filter(isMissingSubjectIssue);
-
-  const examCount = subjects.filter((subject) => subject.examSlot).length;
-  const grade = targetTenths !== null ? formatGrade(targetTenths, locale) : "";
-  const buildLines = [
-    ruleset
-      ? t("onboarding.done.building.rules", { state: ruleset.stateName })
-      : null,
-    t("onboarding.done.building.subjects", { count: subjects.length }),
-    examCount > 0
-      ? t("onboarding.done.building.exams", { count: examCount })
-      : null,
-    targetTenths !== null
-      ? t("onboarding.done.building.goal", { grade })
-      : null,
-  ].filter((line): line is string => line !== null);
-
-  // Build-up: one line after the other, then the result. Real steps only,
-  // no artificial waiting beyond that.
-  const [shown, setShown] = useState(reduceMotion ? buildLines.length + 1 : 0);
-  const revealed = shown > buildLines.length;
-  useEffect(() => {
-    if (revealed) return;
-    const timer = setTimeout(
-      () => setShown((count) => count + 1),
-      BUILD_STEP_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [revealed, shown]);
+  useVisit("done");
 
   const finish = async (subjectId: string | null) => {
     setSaving(subjectId ? "grade" : "overview");
@@ -93,9 +54,11 @@ export default function OnboardingDoneScreen() {
     }
   };
 
+  const { title, standing } = useResult();
+
   return (
     <OnboardingStep
-      title={t("onboarding.done.title")}
+      title={title}
       primaryMenu={{
         title: t("onboarding.done.firstGrade"),
         menuTitle: t("home.empty.pickSubject"),
@@ -114,158 +77,138 @@ export default function OnboardingDoneScreen() {
         onPress: () => void finish(null),
       }}
     >
-      <View style={styles.build} accessible accessibilityLiveRegion="polite">
-        {buildLines.slice(0, shown).map((line) => (
-          <Animated.View
-            key={line}
-            entering={reduceMotion ? undefined : FadeIn.duration(260)}
-            style={styles.buildLine}
-          >
-            <Icon icon={Check} size={16} color={colors.accent} />
-            <Text style={[Type.subhead, { color: colors.textSecondary }]}>
-              {line}
-            </Text>
-          </Animated.View>
-        ))}
-      </View>
-      {!revealed ? null : targetTenths === null ? (
-        <Animated.View
-          entering={reduceMotion ? undefined : FadeIn.duration(400)}
-          style={styles.neutral}
-        >
-          <Text
-            accessibilityRole="header"
-            style={[Type.title2, styles.center, { color: colors.text }]}
-          >
-            {t("onboarding.done.heading")}
-          </Text>
-          <Text
-            style={[Type.body, styles.center, { color: colors.textSecondary }]}
-          >
-            {t("onboarding.done.text")}
-          </Text>
-        </Animated.View>
-      ) : (
-        <Animated.View
-          entering={reduceMotion ? undefined : FadeIn.duration(400)}
-          style={styles.goal}
-        >
-          {analysis?.requiredAverageOpen != null &&
-          analysis.reachable !== false ? (
-            <Text
-              accessibilityRole="header"
-              style={[Type.title2, styles.center, { color: colors.text }]}
-            >
-              {t("onboarding.done.knowHeading")}
-            </Text>
-          ) : null}
-          {/* The goal as a result: the overview's arch in its estimate
-              form (dashed), the target grade in the middle. */}
-          <GradeHero
-            gradeTenths={targetTenths}
-            totalPoints={minPointsForGrade(targetTenths)}
-            predicted
-            basis="estimate"
-            label={t("onboarding.done.goalLabel")}
-            legend={false}
-          />
-          {analysis?.reachable === false ? (
-            <Text
-              style={[
-                Type.body,
-                styles.center,
-                { color: colors.textSecondary },
-              ]}
-            >
-              {t("onboarding.done.needUnreachable", { grade })}
-            </Text>
-          ) : analysis?.requiredAverageOpen != null ? (
-            <View style={styles.need}>
-              <Text
-                style={[Type.headline, styles.center, { color: colors.text }]}
-              >
-                {t("onboarding.done.needLabel", { grade })}
-              </Text>
-              <Text
-                maxFontSizeMultiplier={FontScale.display}
-                style={[
-                  NumberType.display,
-                  styles.center,
-                  { color: colors.accent },
-                ]}
-              >
-                {t("onboarding.done.needValue", {
-                  points: analysis.requiredAverageOpen,
-                })}
-              </Text>
-              <Text
-                style={[
-                  Type.subhead,
-                  styles.center,
-                  { color: colors.textSecondary },
-                ]}
-              >
-                {t("onboarding.done.needText")}
-              </Text>
-            </View>
-          ) : (
-            <Text
-              style={[
-                Type.body,
-                styles.center,
-                { color: colors.textSecondary },
-              ]}
-            >
-              {t("onboarding.done.goalText")}
-            </Text>
-          )}
-        </Animated.View>
-      )}
-      {revealed && missing.length > 0 ? (
-        <View style={styles.issues}>
-          {missing.map((issue, index) => (
-            <IssueBanner
-              key={`${issue.code}-${index}`}
-              severity="warning"
-              title={t("onboarding.done.addSubject")}
-              message={issue.message}
-              onPress={() => router.navigate("/(onboarding)/subjects")}
-            />
-          ))}
-        </View>
-      ) : null}
-      {revealed ? <OnboardingSummary /> : null}
+      <Animated.View
+        entering={reduceMotion ? undefined : FadeIn.duration(400)}
+        style={styles.result}
+      >
+        {standing}
+        <Need />
+      </Animated.View>
+      <OnboardingIssues />
+      <OnboardingSummary />
+      <CloudBackupSection />
     </OnboardingStep>
   );
 }
 
+/** Heading and arch: where the student stands, else where they want to go. */
+const useResult = (): { title: string; standing: React.ReactNode } => {
+  const { t } = useTranslation();
+  const { evaluation } = useEvaluation();
+  const { analysis } = useTargetAnalysis();
+  const { filled } = usePastProgress();
+  const targetTenths = useProfileStore(
+    (state) => state.profile?.targetTenths ?? null,
+  );
+  const goalPoints =
+    targetTenths === null
+      ? null
+      : (analysis?.requiredTotal ?? minPointsForGrade(targetTenths));
+
+  if (filled > 0 && evaluation) {
+    return {
+      title: t("onboarding.done.standing"),
+      standing: (
+        <GradeHero
+          gradeTenths={evaluation.total.gradeTenths}
+          totalPoints={evaluation.total.points}
+          maxPoints={evaluation.total.maxPoints}
+          predicted={evaluation.total.predicted}
+          passed={evaluation.total.passed}
+          goalTenths={targetTenths}
+          goalPoints={goalPoints}
+        />
+      ),
+    };
+  }
+  return {
+    title: t(
+      analysis?.requiredAverageOpen != null && analysis.reachable !== false
+        ? "onboarding.done.knowHeading"
+        : "onboarding.done.heading",
+    ),
+    // The goal as a result: the overview's arch in its estimate form.
+    standing:
+      targetTenths === null ? null : (
+        <GradeHero
+          gradeTenths={targetTenths}
+          totalPoints={minPointsForGrade(targetTenths)}
+          predicted
+          basis="estimate"
+          label={t("onboarding.done.goalLabel")}
+          legend={false}
+        />
+      ),
+  };
+};
+
+/** What the goal takes from here. */
+const Need = () => {
+  const { t, locale } = useTranslation();
+  const colors = useThemeStore((state) => state.colors);
+  const { analysis } = useTargetAnalysis();
+  const targetTenths = useProfileStore(
+    (state) => state.profile?.targetTenths ?? null,
+  );
+
+  if (targetTenths === null || !analysis) {
+    return (
+      <Text style={[Type.body, styles.center, { color: colors.textSecondary }]}>
+        {t("onboarding.done.text")}
+      </Text>
+    );
+  }
+  const grade = formatGrade(targetTenths, locale);
+  if (analysis.reachable === false) {
+    return (
+      <Text style={[Type.body, styles.center, { color: colors.textSecondary }]}>
+        {t("onboarding.done.needUnreachable", { grade })}
+      </Text>
+    );
+  }
+  if (analysis.requiredAverageOpen === null) {
+    return (
+      <Text style={[Type.body, styles.center, { color: colors.textSecondary }]}>
+        {t("home.goal.noOpen")}
+      </Text>
+    );
+  }
+  return (
+    <View style={styles.need} accessible>
+      <Text style={[Type.headline, styles.center, { color: colors.text }]}>
+        {t(
+          analysis.missingPoints === 0
+            ? "onboarding.done.keepLabel"
+            : "onboarding.done.needLabel",
+          { grade },
+        )}
+      </Text>
+      <Text
+        maxFontSizeMultiplier={FontScale.display}
+        style={[NumberType.display, styles.center, { color: colors.accent }]}
+      >
+        {t("onboarding.done.needValue", {
+          points: analysis.requiredAverageOpen,
+        })}
+      </Text>
+      <Text
+        style={[Type.subhead, styles.center, { color: colors.textSecondary }]}
+      >
+        {t("onboarding.done.needText")}
+      </Text>
+    </View>
+  );
+};
+
 const styles = StyleSheet.create({
-  neutral: {
-    alignItems: "center",
-    gap: 10,
-    paddingTop: 8,
-    paddingHorizontal: 8,
-  },
-  goal: {
-    gap: 12,
+  result: {
+    gap: 16,
   },
   need: {
-    gap: 6,
+    gap: 2,
     paddingHorizontal: 8,
-  },
-  build: {
-    gap: 6,
-    paddingHorizontal: 4,
-  },
-  buildLine: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
   },
   center: {
     textAlign: "center",
-  },
-  issues: {
-    gap: 8,
   },
 });

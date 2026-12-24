@@ -1,18 +1,18 @@
 // Onboarding: exam variant and exam subjects; may be skipped.
 
 import React, { useEffect, useRef, useState } from "react";
-import { useRouter } from "expo-router";
 
 import { elevatedSlotDefaults } from "@components/onboarding/examDefaults";
-import { useStepProgress } from "@components/onboarding/steps";
+import { useOnboardingStep } from "@components/onboarding/steps";
 import { ExamPicker, OnboardingStep, showError } from "@components/setup";
+import { usePastHalfYears } from "@hooks/usePastResults";
 import { useExamsDraft } from "@hooks/useSetupFlows";
 import { useTranslation } from "@locales/index";
 
 export default function OnboardingExamsScreen() {
-  const router = useRouter();
   const { t } = useTranslation();
-  const progress = useStepProgress({ kind: "setup", step: "exams" });
+  const { progress, nextLabel, go: goTo } = useOnboardingStep("exams");
+  const hasHistory = usePastHalfYears().length > 0;
   const draft = useExamsDraft();
   const [saving, setSaving] = useState<"next" | "later" | null>(null);
 
@@ -34,7 +34,7 @@ export default function OnboardingExamsScreen() {
     try {
       // "Später" keeps whatever is valid so far.
       if (draft.canSave) await draft.save();
-      router.push("/(onboarding)/source");
+      goTo(hasHistory ? "history" : "source");
     } catch (error) {
       showError(t("setup.saveFailed"), error);
     } finally {
@@ -57,17 +57,22 @@ export default function OnboardingExamsScreen() {
       intro={t("onboarding.exams.intro")}
       footerNote={blocked}
       primary={{
-        title: t("onboarding.next"),
-        disabled: !draft.canContinue || saving !== null,
+        title: nextLabel,
+        disabled: !draft.canContinue,
         loading: saving === "next",
         onPress: () => void go("next"),
       }}
-      secondary={{
-        title: t("onboarding.later"),
-        disabled: saving !== null,
-        loading: saving === "later",
-        onPress: () => void go("later"),
-      }}
+      // Complete: nothing left to put off.
+      secondary={
+        draft.canContinue && saving !== "later"
+          ? undefined
+          : {
+              title: t("onboarding.later"),
+              disabled: saving !== null,
+              loading: saving === "later",
+              onPress: () => void go("later"),
+            }
+      }
     >
       {draft.ruleset ? (
         <ExamPicker

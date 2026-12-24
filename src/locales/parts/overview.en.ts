@@ -57,6 +57,7 @@ export const overviewEN = {
       notTaken: "You take no subjects in {{name}}.",
     },
     empty: {
+      past: "Enter past half-years",
       title: "No grades yet",
       message:
         "Enter your first grade. AbiApp calculates your average from it with the rules of {{state}}.",

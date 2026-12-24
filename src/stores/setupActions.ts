@@ -27,6 +27,7 @@ import {
   track,
   trackProfile,
 } from "@services/analytics/appEvents";
+import { entryCount } from "@services/engagement/engagementPlan";
 
 import { subjectsWithData, useCourseStore } from "./courseStore";
 import {
@@ -37,6 +38,7 @@ import {
 } from "./domainAccess";
 import { currentHalfYearOf, selectEngineInput } from "./engineInput";
 import { useExamStore } from "./examStore";
+import { useOnboardingStory } from "./onboardingStory";
 import { usePreferencesStore } from "./preferencesStore";
 import { useProfileStore } from "./profileStore";
 
@@ -55,6 +57,7 @@ export function resetAllStores(): void {
   useCourseStore.getState().reset();
   useExamStore.getState().reset();
   usePreferencesStore.getState().reset();
+  useOnboardingStory.getState().reset();
 }
 
 /**
@@ -212,9 +215,15 @@ export async function assignExamSlots(
 
 /** Onboarding step "Fertig". */
 export async function completeOnboarding(): Promise<void> {
+  const { subjects, courses, grades } = useCourseStore.getState();
+  // Results of past half-years are part of the setup, not the first entries
+  // the prompts wait for.
+  usePreferencesStore
+    .getState()
+    .setEngagementBaseline(entryCount(grades, courses));
   await useProfileStore.getState().completeOnboarding();
+  useOnboardingStory.getState().reset();
   const profile = useProfileStore.getState().profile;
-  const { subjects } = useCourseStore.getState();
   if (profile) {
     trackProfile(profile);
     track(ANALYTICS_EVENTS.onboardingCompleted, {
@@ -225,6 +234,8 @@ export async function completeOnboarding(): Promise<void> {
       elevated_count: subjects.filter((s) => s.level === "elevated").length,
       exam_slots_set: subjects.filter((s) => s.examSlot !== null).length,
       has_goal: profile.targetTenths !== null,
+      past_result_count: courses.filter((c) => c.officialPoints !== null)
+        .length,
     });
   }
 }

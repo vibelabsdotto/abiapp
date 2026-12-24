@@ -118,6 +118,20 @@ export const setupDE = {
       unavailable:
         "Für diesen Jahrgang gibt es in deinem Bundesland noch keine Regeln. Wähle einen anderen Jahrgang.",
     },
+    past: {
+      title: "Bisherige Halbjahre",
+      halfYear: "HJ {{index}}",
+      notTaken: "Nicht belegt",
+      empty: "offen",
+      clear: "Leeren",
+      complete: "Alles eingetragen",
+    },
+    examWeight: {
+      title: "Klausuranteil",
+      menu: "Klausuranteil für alle Fächer",
+      value: "{{percent}} %",
+      mixed: "unterschiedlich",
+    },
     rulesChange: {
       confirmTitle: "Einträge gehen verloren",
       confirmMessage: "{{issues}}\n\nTrotzdem ändern?",

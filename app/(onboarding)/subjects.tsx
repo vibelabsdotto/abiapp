@@ -1,9 +1,8 @@
 // Onboarding: subjects from the state's catalog plus own subjects.
 
 import React, { useState } from "react";
-import { useRouter } from "expo-router";
 
-import { useStepProgress } from "@components/onboarding/steps";
+import { useOnboardingStep } from "@components/onboarding/steps";
 import {
   OnboardingStep,
   SubjectPicker,
@@ -18,9 +17,8 @@ import { useCourseStore } from "@stores/courseStore";
 const PRESELECT = ["de", "ma"] as const;
 
 export default function OnboardingSubjectsScreen() {
-  const router = useRouter();
   const { t } = useTranslation();
-  const progress = useStepProgress({ kind: "setup", step: "subjects" });
+  const { progress, nextLabel, go } = useOnboardingStep("subjects");
   const draft = useSubjectsDraft({ preselect: PRESELECT });
   const subjects = useCourseStore((state) => state.subjects);
   const [saving, setSaving] = useState(false);
@@ -28,7 +26,7 @@ export default function OnboardingSubjectsScreen() {
   const next = async () => {
     setSaving(true);
     try {
-      if (await saveSubjectsDraft(draft)) router.push("/(onboarding)/levels");
+      if (await saveSubjectsDraft(draft)) go("levels");
     } catch (error) {
       showError(t("setup.saveFailed"), error);
     } finally {
@@ -44,7 +42,7 @@ export default function OnboardingSubjectsScreen() {
       keyboardAware
       footerNote={subjectsNote(draft)}
       primary={{
-        title: t("onboarding.next"),
+        title: nextLabel,
         disabled: !draft.canSave,
         loading: saving,
         onPress: () => void next(),

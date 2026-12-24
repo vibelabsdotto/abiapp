@@ -3,7 +3,7 @@
 // ghost is plain ink text, subtle plain secondary text (the weakest choice
 // next to a ghost button); destructive is the signal red.
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -20,6 +20,23 @@ import { Radius } from "@constants/typography";
 type ButtonVariant =
   "primary" | "secondary" | "ghost" | "subtle" | "destructive";
 type ButtonSize = "small" | "medium" | "large";
+
+/** Saves that finish faster than this never flash a spinner. */
+const SPINNER_DELAY_MS = 250;
+
+/** True once `loading` has lasted a moment. */
+const useSlow = (loading: boolean): boolean => {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!loading) return;
+    const timer = setTimeout(() => setSlow(true), SPINNER_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [loading]);
+  return loading && slow;
+};
 
 interface ButtonProps {
   title: string;
@@ -56,6 +73,7 @@ export const Button = ({
 }: ButtonProps) => {
   const colors = useThemeStore((state) => state.colors);
   const isDisabled = disabled || loading;
+  const slow = useSlow(loading);
 
   const palette: Record<ButtonVariant, { background: string; text: string }> = {
     primary: { background: colors.accent, text: colors.accentForeground },
@@ -89,11 +107,11 @@ export const Button = ({
         // Full width stretches inside the parent's padding; never width: 100%.
         fullWidth && styles.fullWidth,
         pressed && styles.pressed,
-        isDisabled && styles.disabled,
+        (disabled || slow) && styles.disabled,
         style,
       ]}
     >
-      {loading ? (
+      {slow ? (
         <ActivityIndicator color={text} />
       ) : (
         <>

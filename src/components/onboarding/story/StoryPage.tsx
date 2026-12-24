@@ -11,7 +11,7 @@
 //    crossfade inside it). Corners keep their roundness as a share of the
 //    short side, so the card's soft corners open into the pill's round ends.
 // 3. The headline that answers the answer, the scene and its text arrive
-//    under it; the progress bar slides on; "Weiter" fades in and works at
+//    under it; "Weiter" fades in and works at
 //    once. The scene plays when the label has landed, then stands still;
 //    tapping it plays it again.
 //
@@ -29,7 +29,6 @@ import {
   type LayoutChangeEvent,
   type LayoutRectangle,
 } from "react-native";
-import { useFocusEffect } from "expo-router";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -44,7 +43,6 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 
 import { useInPlaceBack } from "@components/common/feedback";
-import { useStepProgress } from "@components/onboarding/steps";
 import { OnboardingStep } from "@components/setup";
 import { Radius, Type } from "@constants/typography";
 import { useTranslation } from "@locales/index";
@@ -88,15 +86,18 @@ const NO_RECT: Rect = { x: 0, y: 0, width: 0, height: 0 };
 
 interface StoryPageProps {
   question: Question;
-  /** Footer button of the scene ("Weiter", on the last "Mein Bundesland wählen"). */
+  /** Step number; question and scene are one step. */
+  progress: { step?: number; totalSteps?: number };
+  /** Footer button of the scene. */
   continueLabel: string;
   onContinue: () => void;
-  /** "Überspringen"; omitted on the last scene. */
-  onSkip?: (at: "question" | "scene") => void;
+  /** "Überspringen", from the open question or from its scene. */
+  onSkip: (at: "question" | "scene") => void;
 }
 
 export const StoryPage = ({
   question,
+  progress,
   continueLabel,
   onContinue,
   onSkip,
@@ -107,7 +108,6 @@ export const StoryPage = ({
   const chosen = useOnboardingStory((state) => state.answers[question]) as
     Answer | undefined;
   const choose = useOnboardingStory((state) => state.answer);
-  const resume = useOnboardingStory((state) => state.resume);
   const [phase, setPhase] = useState<Phase>("question");
   const [play, setPlay] = useState(0);
   // Natural heights: the question layer, and the parts of the scene layer
@@ -148,11 +148,6 @@ export const StoryPage = ({
   const label = useRef<Rect>(NO_RECT);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  const progress = useStepProgress({
-    kind: phase === "scene" ? "scene" : "question",
-    question,
-  });
-
   // 0 = question in place, 1 = gone. Arrives from 1 on the first frame.
   const leave = useSharedValue(reduce ? 0 : 1);
   // 0 = scene hidden, 1 = in place.
@@ -180,12 +175,6 @@ export const StoryPage = ({
     const pending = timers.current;
     return () => pending.forEach(clearTimeout);
   }, [leave, reduce]);
-
-  useFocusEffect(
-    useCallback(() => {
-      resume();
-    }, [resume]),
-  );
 
   const startScene = useCallback(() => {
     setPlay((value) => value + 1);
@@ -344,7 +333,6 @@ export const StoryPage = ({
 
   return (
     <OnboardingStep
-      title=""
       {...progress}
       inPlace
       fill
@@ -355,7 +343,7 @@ export const StoryPage = ({
           : undefined
       }
       onSkip={
-        onSkip && phase !== "back"
+        phase !== "back"
           ? () => onSkip(phase === "question" ? "question" : "scene")
           : undefined
       }

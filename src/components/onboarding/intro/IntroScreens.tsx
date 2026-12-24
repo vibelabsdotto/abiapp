@@ -661,7 +661,7 @@ const StatesScreen = ({ animate, onAnchor }: ScreenProps) => {
 
   return (
     <View style={styles.screen}>
-      <ScreenTitle title={t("onboarding.state.title")} />
+      <ScreenTitle title={t("settings.state")} />
       <Anchor name="grid" onAnchor={onAnchor} style={styles.grid}>
         {states.map((state, index) => (
           <StateTile

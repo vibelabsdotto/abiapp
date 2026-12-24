@@ -100,6 +100,8 @@ interface CourseState {
   setExamSlot: (subjectId: string, slot: ExamSlot | null) => Promise<void>;
   /** Share of Klausuren in the half-year prognosis, 0..100. */
   setExamWeight: (subjectId: string, percent: number) => Promise<void>;
+  /** The same share for every subject. */
+  setExamWeightForAll: (percent: number) => Promise<void>;
 
   // Courses
   setCourseTaken: (
@@ -112,6 +114,16 @@ interface CourseState {
     subjectId: string,
     halfYear: number,
     points: number | null,
+  ) => Promise<void>;
+  /**
+   * One cell of "Bisherige Halbjahre": result and "nicht belegt" in one
+   * write. No analytics per cell: the number of results goes out once with
+   * onboarding_completed.
+   */
+  setPastResult: (
+    subjectId: string,
+    halfYear: number,
+    value: { points: number | null; taken: boolean },
   ) => Promise<void>;
   setInclusion: (
     subjectId: string,
@@ -391,6 +403,16 @@ export const useCourseStore = create<CourseState>()((set, get) => {
       await refresh(["subjects"]);
     },
 
+    setExamWeightForAll: async (percent) => {
+      assertPercent(percent);
+      await writeTransaction(async (db) => {
+        for (const subject of get().subjects) {
+          await updateSubject(db, subject.id, { examWeightPercent: percent });
+        }
+      });
+      await refresh(["subjects"]);
+    },
+
     setCourseTaken: (subjectId, halfYear, taken) =>
       writeCourse(subjectId, halfYear, { taken }),
 
@@ -400,6 +422,11 @@ export const useCourseStore = create<CourseState>()((set, get) => {
       if (points !== null) {
         track(ANALYTICS_EVENTS.officialResultSet, { half_year: halfYear });
       }
+    },
+
+    setPastResult: async (subjectId, halfYear, { points, taken }) => {
+      assertOptionalPoints(points, "Das Halbjahresergebnis");
+      await writeCourse(subjectId, halfYear, { officialPoints: points, taken });
     },
 
     setInclusion: (subjectId, halfYear, inclusion) => {

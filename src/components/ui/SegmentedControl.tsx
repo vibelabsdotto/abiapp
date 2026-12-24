@@ -26,7 +26,8 @@ export interface SegmentedOption<T extends string | number> {
 
 export interface SegmentedControlProps<T extends string | number> {
   options: SegmentedOption<T>[];
-  value: T;
+  /** null: nothing chosen yet. */
+  value: T | null;
   onChange: (value: T) => void;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;

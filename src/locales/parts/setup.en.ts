@@ -118,6 +118,20 @@ export const setupEN = {
       unavailable:
         "There are no rules for this year in your state yet. Pick another year.",
     },
+    past: {
+      title: "Past half-years",
+      halfYear: "HY {{index}}",
+      notTaken: "Not taken",
+      empty: "open",
+      clear: "Clear",
+      complete: "All entered",
+    },
+    examWeight: {
+      title: "Exam share",
+      menu: "Exam share for all subjects",
+      value: "{{percent}} %",
+      mixed: "varies",
+    },
     rulesChange: {
       confirmTitle: "Entries will be lost",
       confirmMessage: "{{issues}}\n\nChange anyway?",

@@ -23,6 +23,11 @@ interface PreferencesState {
    * included); null = not initialised yet, the next count is the baseline.
    */
   engagementHighestCount: number | null;
+  /**
+   * Entries that were there when the onboarding ended (results of past
+   * half-years); the prompts count from here.
+   */
+  engagementBaseline: number;
   /** "Bewerten" was tapped (review sheet or settings). */
   ratingRequested: boolean;
   /** The clipping sheet was presented once. */
@@ -33,6 +38,7 @@ interface PreferencesState {
   recordActiveDay: (today: string) => void;
   dismissClipping: () => void;
   setEngagementHighestCount: (count: number) => void;
+  setEngagementBaseline: (count: number) => void;
   markRatingRequested: () => void;
   markClippingOfferShown: () => void;
   /** Development: prompts behave like on a fresh install again. */
@@ -48,6 +54,7 @@ const DEFAULTS = {
   lastActiveDay: null,
   clippingDismissed: false,
   engagementHighestCount: null,
+  engagementBaseline: 0,
   ratingRequested: false,
   clippingOfferShown: false,
 };
@@ -66,11 +73,14 @@ export const usePreferencesStore = create<PreferencesState>()(
       dismissClipping: () => set({ clippingDismissed: true }),
       setEngagementHighestCount: (engagementHighestCount) =>
         set({ engagementHighestCount }),
+      setEngagementBaseline: (engagementBaseline) =>
+        set({ engagementBaseline }),
       markRatingRequested: () => set({ ratingRequested: true }),
       markClippingOfferShown: () => set({ clippingOfferShown: true }),
       resetEngagement: () =>
         set({
           engagementHighestCount: DEFAULTS.engagementHighestCount,
+          engagementBaseline: DEFAULTS.engagementBaseline,
           ratingRequested: DEFAULTS.ratingRequested,
           clippingOfferShown: DEFAULTS.clippingOfferShown,
           clippingDismissed: DEFAULTS.clippingDismissed,
@@ -88,6 +98,7 @@ export const usePreferencesStore = create<PreferencesState>()(
         lastActiveDay: state.lastActiveDay,
         clippingDismissed: state.clippingDismissed,
         engagementHighestCount: state.engagementHighestCount,
+        engagementBaseline: state.engagementBaseline,
         ratingRequested: state.ratingRequested,
         clippingOfferShown: state.clippingOfferShown,
       }),
@@ -115,6 +126,11 @@ export const usePreferencesStore = create<PreferencesState>()(
             Number.isSafeInteger(stored.engagementHighestCount)
               ? Math.max(0, stored.engagementHighestCount)
               : null,
+          engagementBaseline:
+            typeof stored.engagementBaseline === "number" &&
+            Number.isSafeInteger(stored.engagementBaseline)
+              ? Math.max(0, stored.engagementBaseline)
+              : 0,
           ratingRequested: stored.ratingRequested === true,
           clippingOfferShown: stored.clippingOfferShown === true,
         };

@@ -20,6 +20,7 @@ import * as SystemUI from "expo-system-ui";
 import { localDay } from "@services/clipping/clipping";
 import { initDatabase } from "@services/database/database";
 import { useLanguageStore } from "@stores/languageStore";
+import { useOnboardingStory } from "@stores/onboardingStory";
 import { usePreferencesStore } from "@stores/preferencesStore";
 import { loadAllStores } from "@stores/setupActions";
 import { useThemeStore } from "@stores/themeStore";
@@ -75,6 +76,7 @@ export const AppProvider = ({ children }: AppProviderProps) => {
       waitForHydration(useThemeStore),
       waitForHydration(useLanguageStore),
       waitForHydration(usePreferencesStore),
+      waitForHydration(useOnboardingStory),
       // Data stores read SQLite, so they hydrate after the migrations.
       initDatabase().then(loadAllStores),
     ])

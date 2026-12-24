@@ -33,10 +33,9 @@ import type { GradeKind } from "@domain/model";
 import type { GradeRecord } from "@services/database";
 import { useCourseStore } from "@stores/courseStore";
 import { useThemeStore } from "@stores/themeStore";
+import { examWeightChoices } from "@constants/examWeight";
 import { toolbarIcon, useToolbarTint } from "@constants/toolbarIcons";
 import { Radius, Type } from "@constants/typography";
-
-const EXAM_WEIGHT_PRESETS = [25, 33, 50, 67, 75];
 
 export default function SubjectDetailScreen() {
   const router = useRouter();
@@ -117,9 +116,7 @@ export default function SubjectDetailScreen() {
       params: { subjectId: subject.id },
     });
 
-  const presets = EXAM_WEIGHT_PRESETS.includes(subject.examWeightPercent)
-    ? EXAM_WEIGHT_PRESETS
-    : [...EXAM_WEIGHT_PRESETS, subject.examWeightPercent].sort((a, b) => a - b);
+  const presets = examWeightChoices(subject.examWeightPercent);
 
   return (
     <>
