@@ -8,7 +8,11 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { showError } from "@components/common/feedback";
 import { useRuleset } from "@hooks/useRuleset";
 import { t } from "@locales/index";
-import type { ProfileRecord, SubjectRecord } from "@services/database";
+import type {
+  CourseRecord,
+  ProfileRecord,
+  SubjectRecord,
+} from "@services/database";
 import { useCourseStore } from "@stores/courseStore";
 import { getRulesetSummary } from "@domain/index";
 import { tryDomain } from "@stores/domainAccess";
@@ -48,6 +52,11 @@ export function usePastHalfYears(): number[] {
 
 const keyOf = (cell: PastCell) => `${cell.subjectId}#${cell.halfYear}`;
 
+const pastValue = (course: CourseRecord | undefined): PastValue => ({
+  points: course?.officialPoints ?? null,
+  taken: course?.taken ?? true,
+});
+
 /** Elevated subjects first, as in the subjects tab and on report cards. */
 const inOrder = (subjects: SubjectRecord[]): SubjectRecord[] => [
   ...subjects.filter((subject) => subject.level === "elevated"),
@@ -86,55 +95,76 @@ export function usePastResults() {
     [subjects, halfYears],
   );
 
-  const stored = useMemo(() => {
-    const values = new Map<string, PastValue>();
-    for (const course of courses) {
-      values.set(keyOf(course), {
-        points: course.officialPoints,
-        taken: course.taken,
-      });
-    }
-    return values;
-  }, [courses]);
+  const stored = useMemo(
+    () => new Map(courses.map((course) => [keyOf(course), course])),
+    [courses],
+  );
   // Typed values win over the stored ones until the write is through.
   const [typed, setTyped] = useState<Record<string, PastValue>>({});
   const valueOf = useCallback(
-    (cell: PastCell): PastValue =>
-      typed[keyOf(cell)] ??
-      stored.get(keyOf(cell)) ?? { points: null, taken: true },
+    (cell: PastCell) =>
+      typed[keyOf(cell)] ?? pastValue(stored.get(keyOf(cell))),
     [stored, typed],
   );
 
   const [active, setActive] = useState<PastCell | null>(() =>
     nextOpenCell(cells, valueOf, null),
   );
+  // Two quick taps can land before the first one is on screen: the second
+  // must see its value and the moved mark, not the last render.
+  const latest = useRef({ typed, active });
+  const mark = (cell: PastCell | null) => {
+    latest.current.active = cell;
+    setActive(cell);
+  };
+  const show = (next: Record<string, PastValue>) => {
+    latest.current.typed = next;
+    setTyped(next);
+  };
 
   const queue = useRef<Promise<void>>(Promise.resolve());
   const write = (cell: PastCell, value: PastValue) => {
     const key = keyOf(cell);
-    setTyped((current) => ({ ...current, [key]: value }));
+    show({ ...latest.current.typed, [key]: value });
     queue.current = queue.current
       .then(() => setPastResult(cell.subjectId, cell.halfYear, value))
       .catch((error: unknown) => showError(t("setup.saveFailed"), error))
-      .then(() =>
-        setTyped((current) => {
-          // A newer value for the same cell keeps its own entry.
-          if (current[key] !== value) return current;
-          const rest = { ...current };
-          delete rest[key];
-          return rest;
-        }),
-      );
+      .then(() => {
+        // A newer value for the same cell keeps its own entry.
+        if (latest.current.typed[key] !== value) return;
+        const rest = { ...latest.current.typed };
+        delete rest[key];
+        show(rest);
+      });
   };
 
   /** Saves the active cell and moves on to the next open one. */
   const enter = (value: PastValue) => {
-    if (!active) return;
-    write(active, value);
-    setActive(nextOpenCell(cells, valueOf, active));
+    const cell = latest.current.active;
+    if (!cell) return;
+    write(cell, value);
+    // Values whose write is through may be missing in this render's
+    // `stored`: ask the store itself.
+    const saved = useCourseStore.getState().courses;
+    mark(
+      nextOpenCell(
+        cells,
+        (item) =>
+          latest.current.typed[keyOf(item)] ??
+          pastValue(
+            saved.find(
+              (course) =>
+                course.subjectId === item.subjectId &&
+                course.halfYear === item.halfYear,
+            ),
+          ),
+        cell,
+      ),
+    );
   };
   const clear = () => {
-    if (active) write(active, { points: null, taken: true });
+    const cell = latest.current.active;
+    if (cell) write(cell, { points: null, taken: true });
   };
 
   return {
@@ -142,7 +172,7 @@ export function usePastResults() {
     halfYears,
     subjects,
     active,
-    setActive,
+    setActive: mark,
     valueOf,
     enter,
     clear,

@@ -184,6 +184,8 @@ export const onboardingEN = {
       needText: "across all open courses and exams.",
       needUnreachable:
         "Even 15 points everywhere is not enough for {{grade}}. You can change your goal any time.",
+      fixFirst:
+        "Once the note below is resolved, you'll see what {{grade}} takes.",
       firstGrade: "Enter first grade",
       examsLater: "Your exam subjects are not complete yet.",
       summary: "Your setup",

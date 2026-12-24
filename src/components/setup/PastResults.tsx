@@ -63,32 +63,42 @@ export const PastResultsGrid = ({
   const { active, setActive, valueOf } = draft;
   const gridY = useRef(0);
   const rows = useRef(new Map<string, number>());
-  const moved = useRef(false);
 
   // Four report cards: narrower cells and no icon, so names stay readable.
   const dense = draft.halfYears.length > 3;
 
-  const activeId = active?.subjectId ?? null;
-  const activeHalfYear = active?.halfYear ?? null;
-  useEffect(() => {
-    const row = activeId === null ? undefined : rows.current.get(activeId);
-    // A fresh page starts at its heading: only follow the mark once it
-    // moves, or when it starts further down (back on a half-filled page).
-    const first = !moved.current;
-    moved.current = true;
-    if (row === undefined || (first && row < 4 * ROW_HEIGHT)) return;
+  const follow = (animated: boolean) => {
+    const row = active ? rows.current.get(active.subjectId) : undefined;
+    if (row === undefined) return;
     // One row above stays visible, so the order remains readable.
     scrollRef.current?.scrollTo({
       y: Math.max(-topInset, gridY.current + row - ROW_HEIGHT - topInset),
-      animated: true,
+      animated,
     });
-  }, [activeId, activeHalfYear, scrollRef, topInset]);
+  };
+  const followed = useRef(active);
+  useEffect(() => {
+    if (followed.current === active) return;
+    followed.current = active;
+    follow(true);
+  });
+  // A half-filled page opens at its first gap, a fresh one at its heading.
+  const opened = useRef(false);
+  const open = () => {
+    if (opened.current) return;
+    opened.current = true;
+    const row = draft.subjects.findIndex(
+      (subject) => subject.id === active?.subjectId,
+    );
+    if (row >= 4) requestAnimationFrame(() => follow(false));
+  };
 
   return (
     <View
       style={[styles.grid, { backgroundColor: colors.card }]}
       onLayout={(event) => {
         gridY.current = event.nativeEvent.layout.y;
+        open();
       }}
     >
       <View style={styles.head}>

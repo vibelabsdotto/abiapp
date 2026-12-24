@@ -25,7 +25,11 @@ import {
 } from "@components/ui";
 import { FontScale, NumberType, Type } from "@constants/typography";
 import { minPointsForGrade } from "@domain/index";
-import { useEvaluation, useTargetAnalysis } from "@hooks/useEvaluation";
+import {
+  useEvaluation,
+  useSetupIssues,
+  useTargetAnalysis,
+} from "@hooks/useEvaluation";
 import { usePastProgress } from "@hooks/usePastResults";
 import { useTranslation } from "@locales/index";
 import { useCourseStore } from "@stores/courseStore";
@@ -147,6 +151,7 @@ const Need = () => {
   const { t, locale } = useTranslation();
   const colors = useThemeStore((state) => state.colors);
   const { analysis } = useTargetAnalysis();
+  const { issues } = useSetupIssues();
   const targetTenths = useProfileStore(
     (state) => state.profile?.targetTenths ?? null,
   );
@@ -159,6 +164,15 @@ const Need = () => {
     );
   }
   const grade = formatGrade(targetTenths, locale);
+  // A wrong setup (an exam subject at the wrong level) blocks every pass:
+  // the way to the goal can only be named once the banner below is done.
+  if (issues.some((issue) => issue.severity === "error")) {
+    return (
+      <Text style={[Type.body, styles.center, { color: colors.textSecondary }]}>
+        {t("onboarding.done.fixFirst", { grade })}
+      </Text>
+    );
+  }
   if (analysis.reachable === false) {
     return (
       <Text style={[Type.body, styles.center, { color: colors.textSecondary }]}>

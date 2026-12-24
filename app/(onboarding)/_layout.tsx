@@ -6,13 +6,15 @@
 // setupActions when it advances; going back keeps the choices, and a
 // restart opens the step the student was on (stores/onboardingStory).
 
-import React from "react";
+import React, { Fragment } from "react";
 import { Stack } from "expo-router";
 
 import { useTabStackScreenOptions } from "@hooks/useTabStackScreenOptions";
+import { useOnboardingStory } from "@stores/onboardingStory";
 
 export default function OnboardingLayout() {
   const screenOptions = useTabStackScreenOptions();
+  const revision = useOnboardingStory((state) => state.revision);
 
   return (
     <Stack
@@ -21,6 +23,19 @@ export default function OnboardingLayout() {
         title: "",
         headerLargeTitleEnabled: false,
       }}
+      // After a change from the summary the steps below it start over from
+      // the saved data; the summary and the step just left stay as they are.
+      screenLayout={({ route, children }) => (
+        <Fragment
+          key={
+            route.name === "done" || (route.params && "edit" in route.params)
+              ? "kept"
+              : revision
+          }
+        >
+          {children}
+        </Fragment>
+      )}
     >
       <Stack.Screen
         name="index"

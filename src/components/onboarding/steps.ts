@@ -53,6 +53,7 @@ export function useOnboardingStep(id: OnboardingStepId) {
   const editing = useLocalSearchParams<{ edit?: string }>().edit === "1";
   const skippedAt = useOnboardingStory((state) => state.skippedAt);
   const skip = useOnboardingStory((state) => state.skip);
+  const applyEdit = useOnboardingStory((state) => state.applyEdit);
   const past = usePastHalfYears();
   // Before the year is known the history counts: most students have one.
   const hasProfile = useProfileStore((state) => state.profile !== null);
@@ -68,10 +69,14 @@ export function useOnboardingStep(id: OnboardingStepId) {
     progress: editing ? {} : { step, totalSteps: total },
     nextLabel: t(editing ? "onboarding.apply" : "onboarding.next"),
     /** On to the next step; while editing back to the summary. */
-    go: (next: OnboardingPlace) =>
-      editing
-        ? router.dismissTo("/(onboarding)/done")
-        : router.push(hrefOf(next)),
+    go: (next: OnboardingPlace) => {
+      if (!editing) {
+        router.push(hrefOf(next));
+        return;
+      }
+      applyEdit();
+      router.dismissTo("/(onboarding)/done");
+    },
     /** Opens a step inside the same mode. */
     open: (place: OnboardingPlace) => router.push(hrefOf(place, editing)),
     skip,

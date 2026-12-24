@@ -38,6 +38,11 @@ interface OnboardingStoryState {
   skippedAt: StoryStep | null;
   /** Step the student is on; null before the start. */
   place: OnboardingPlace | null;
+  /**
+   * Counts changes made from the summary. Steps still on the stack start
+   * over from the saved data, so going back never shows an old choice.
+   */
+  revision: number;
   chooseTarget: (tenths: number) => void;
   chooseState: (state: StateCode) => void;
   answer: <Q extends Question>(question: Q, answer: Answer<Q>) => void;
@@ -53,6 +58,8 @@ interface OnboardingStoryState {
    * comes before state and year create it). No-op without a choice.
    */
   commitTarget: () => Promise<void>;
+  /** "Übernehmen" on a step opened from the summary. */
+  applyEdit: () => void;
   reset: () => void;
 }
 
@@ -62,6 +69,7 @@ const EMPTY = {
   answers: {},
   skippedAt: null,
   place: null,
+  revision: 0,
 };
 
 export const useOnboardingStory = create<OnboardingStoryState>()(
@@ -94,6 +102,7 @@ export const useOnboardingStory = create<OnboardingStoryState>()(
           await profiles.setTarget(target);
         }
       },
+      applyEdit: () => set((state) => ({ revision: state.revision + 1 })),
       reset: () => set(EMPTY),
     }),
     {
