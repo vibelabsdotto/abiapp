@@ -96,6 +96,7 @@ export const setupEN = {
     selected: "selected",
     cancel: "Cancel",
     save: "Save",
+    saved: "{{title}} saved",
     saveFailed: "Saving failed",
     profileTitle: "Profile",
     state: "State",

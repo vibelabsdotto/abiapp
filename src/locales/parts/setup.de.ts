@@ -96,6 +96,7 @@ export const setupDE = {
     selected: "ausgewählt",
     cancel: "Abbrechen",
     save: "Sichern",
+    saved: "{{title}} gesichert",
     saveFailed: "Speichern fehlgeschlagen",
     profileTitle: "Profil",
     state: "Bundesland",

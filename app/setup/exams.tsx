@@ -19,7 +19,7 @@ export default function SetupExamsScreen() {
     setSaving(true);
     try {
       await draft.save();
-      showSuccess(t("settings.exams"));
+      showSuccess(t("setup.saved", { title: t("settings.exams") }));
       closeAfterSave();
     } catch (error) {
       showError(t("setup.saveFailed"), error);
