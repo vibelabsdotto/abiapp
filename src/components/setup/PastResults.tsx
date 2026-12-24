@@ -132,7 +132,7 @@ export const PastResultsGrid = ({
           )}
           <Text
             maxFontSizeMultiplier={FontScale.grid}
-            numberOfLines={2}
+            numberOfLines={3}
             android_hyphenationFrequency="normal"
             style={[
               Type.callout,
