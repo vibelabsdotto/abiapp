@@ -46,8 +46,8 @@ export const subjectsEN = {
       edit: "Edit subject",
       remove: "Remove subject",
       markTaken: "Mark as taken",
-      examWeight: "Exam share",
-      examWeightValue: "{{percent}} % exams",
+      examWeight: "Class exam share",
+      examWeightValue: "{{percent}} % class exams",
       more: "More",
     },
     remove: {
@@ -251,9 +251,9 @@ export const subjectsEN = {
       halfYearsFooter:
         "Half-years not taken do not count. Their grades stay saved.",
       halfYearHasData: "has entries",
-      examWeight: "Exam share",
+      examWeight: "Class exam share",
       examWeightFooter:
-        "{{exam}} % exams, {{other}} % other grades. Default per the rules: {{default}} %.",
+        "{{exam}} % class exams, {{other}} % other grades. Default per the rules: {{default}} %.",
       color: "Colour",
       colorAuto: "Automatic",
       colorNone: "None",

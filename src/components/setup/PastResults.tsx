@@ -34,11 +34,11 @@ const useCellLabel = (draft: PastResults) => {
   const short = useShortHalfYear();
   const column = (halfYear: number) =>
     short(draft.ruleset?.halfYears[halfYear] ?? "", halfYear);
-  const cell = ({ subjectId, halfYear }: PastCell) => {
-    const subject = draft.subjects.find((item) => item.id === subjectId);
-    return `${subject?.name ?? ""} · ${draft.ruleset?.halfYears[halfYear] ?? ""}`;
-  };
-  return { column, cell };
+  const subject = ({ subjectId }: PastCell) =>
+    draft.subjects.find((item) => item.id === subjectId)?.name ?? "";
+  const cell = (item: PastCell) =>
+    `${subject(item)} · ${draft.ruleset?.halfYears[item.halfYear] ?? ""}`;
+  return { column, subject, cell };
 };
 
 export const PastResultsGrid = ({
@@ -228,6 +228,7 @@ export const PastResultsKeypad = ({ draft }: { draft: PastResults }) => {
   const { t } = useTranslation();
   const label = useCellLabel(draft);
   const { active, enter, clear, valueOf } = draft;
+  const title = active ? label.cell(active) : t("setup.past.complete");
   const value = active ? valueOf(active) : null;
   const canClear = value !== null && (value.points !== null || !value.taken);
 
@@ -239,14 +240,29 @@ export const PastResultsKeypad = ({ draft }: { draft: PastResults }) => {
   return (
     <View style={styles.keypad}>
       <View style={styles.keypadHead}>
-        <Text
+        <View
+          style={styles.cellName}
+          accessible
           accessibilityLiveRegion="polite"
-          maxFontSizeMultiplier={FontScale.grid}
-          numberOfLines={1}
-          style={[Type.headline, styles.flex, { color: colors.text }]}
+          accessibilityLabel={title}
         >
-          {active ? label.cell(active) : t("setup.past.complete")}
-        </Text>
+          <Text
+            maxFontSizeMultiplier={FontScale.grid}
+            numberOfLines={1}
+            style={[Type.headline, styles.shrink, { color: colors.text }]}
+          >
+            {active ? label.subject(active) : title}
+          </Text>
+          {active ? (
+            // Never cut off: the column heads may be scrolled out of sight.
+            <Text
+              maxFontSizeMultiplier={FontScale.grid}
+              style={[Type.headline, { color: colors.text }]}
+            >
+              {` · ${label.column(active.halfYear)}`}
+            </Text>
+          ) : null}
+        </View>
         {canClear ? (
           <Pressable
             onPress={clear}
@@ -347,6 +363,13 @@ const CELL_WIDTH = 54;
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
+  },
+  shrink: {
+    flexShrink: 1,
+  },
+  cellName: {
+    flex: 1,
+    flexDirection: "row",
   },
   grid: {
     borderRadius: Radius.card,

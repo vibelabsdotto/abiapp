@@ -20,6 +20,7 @@ import {
 import { Type } from "@constants/typography";
 import { levelNoun } from "@domain/index";
 import type {
+  CourseLevel,
   ExamComponentInfo,
   ExamSlot,
   Issue,
@@ -37,6 +38,12 @@ const CLEAR = "__clear";
 
 const capitalize = (text: string) =>
   text.length > 0 ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+
+/** "Leistungskurs" for the German texts, "LK" for the English ones. */
+const levelTerms = (ruleset: RulesetSummary, level: CourseLevel) => ({
+  level: levelNoun(ruleset.levelNames[level]),
+  short: ruleset.levelNames[level].short,
+});
 
 /** Short display name for narrow trailing values. */
 export const compactName = (subject: SubjectRecord): string => {
@@ -110,7 +117,7 @@ export const ExamPicker = ({
       if (entry && !entry.canBeExam) reason = t("setup.exams.notExam");
       else if (component.level !== "any" && subject.level !== component.level) {
         reason = t("setup.exams.wrongLevel", {
-          short: ruleset.levelNames[component.level].short,
+          ...levelTerms(ruleset, component.level),
         });
       }
       const usedIn = slotOf.get(subject.id);
@@ -200,7 +207,7 @@ export const ExamPicker = ({
             component.level === "any"
               ? undefined
               : t("setup.exams.needs", {
-                  short: ruleset.levelNames[component.level].short,
+                  ...levelTerms(ruleset, component.level),
                 });
           if (!needs) {
             return (

@@ -26,8 +26,9 @@ const loadDraft = () => {
   if (draft.state !== null) return;
   const { profile } = useProfileStore.getState();
   draft.initFrom(profile);
-  const { state } = useOnboardingStory.getState();
-  if (!profile && state) draft.setState(state);
+  // Closed on the year page: the state tapped last, not the saved one.
+  const { state, place } = useOnboardingStory.getState();
+  if (state && (!profile || place === "year")) draft.setState(state);
 };
 
 /** Only the first welcome after the app start resumes, never a later one. */
@@ -42,7 +43,8 @@ const stepsToResume = (): OnboardingPlace[] => {
     state: useProfileDraft.getState().state !== null,
     profile: profile !== null,
     subjects: useCourseStore.getState().subjects.length > 0,
-    history: pastHalfYearsOf(profile).length > 0,
+    history:
+      pastHalfYearsOf(profile, useCourseStore.getState().courses).length > 0,
   });
 };
 

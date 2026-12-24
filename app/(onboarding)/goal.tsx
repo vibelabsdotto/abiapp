@@ -55,6 +55,8 @@ export default function OnboardingGoalScreen() {
         editing
           ? undefined
           : () => {
+              // A goal picked before "Überspringen" still counts.
+              if (selected !== initial) chooseTarget(selected);
               skip("goal");
               open("state");
             }

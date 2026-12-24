@@ -31,7 +31,7 @@ export const onboardingEN = {
       biology: "Biology",
       history: "History",
       physics: "Physics",
-      halfYear: "Term {{index}}",
+      halfYear: "HY {{index}}",
       counted: "counts",
       notCounted: "doesn't count",
       inclusion: "{{count}} of {{total}} courses count",
@@ -136,7 +136,7 @@ export const onboardingEN = {
     subjects: {
       title: "Which subjects do you take?",
       intro:
-        "All of them from the qualification phase. If one is missing, add it below.",
+        "All of them from {{first}} to {{last}}. If one is missing, add it below.",
     },
     levels: {
       title: "Which {{name}} do you take?",
@@ -185,7 +185,7 @@ export const onboardingEN = {
       needUnreachable:
         "Even 15 points everywhere is not enough for {{grade}}. You can change your goal any time.",
       fixFirst:
-        "Once the note below is resolved, you'll see what {{grade}} takes.",
+        "Once the red note is resolved, you'll see what {{grade}} takes.",
       firstGrade: "Enter first grade",
       examsLater: "Your exam subjects are not complete yet.",
       summary: "Your setup",

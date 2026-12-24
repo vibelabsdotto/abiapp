@@ -17,12 +17,13 @@ export default function OnboardingExamsScreen() {
   const [saving, setSaving] = useState<"next" | "later" | null>(null);
 
   // Nothing assigned yet: put the elevated subjects into the slots that
-  // need them (once; the user can still change every slot).
+  // need them (once on opening; emptying every slot stays possible).
   const prefilled = useRef(false);
   const { assignedCount, components, subjects, assign } = draft;
   useEffect(() => {
-    if (prefilled.current || assignedCount > 0) return;
+    if (prefilled.current) return;
     prefilled.current = true;
+    if (assignedCount > 0) return;
     const defaults = elevatedSlotDefaults(components, subjects);
     for (const [slot, subjectId] of Object.entries(defaults)) {
       assign(slot as keyof typeof defaults, subjectId);
@@ -32,8 +33,8 @@ export default function OnboardingExamsScreen() {
   const go = async (mode: "next" | "later") => {
     setSaving(mode);
     try {
-      // "Später" keeps whatever is valid so far.
-      if (draft.canSave) await draft.save();
+      // "Später" keeps the choice as it is; the summary names what is wrong.
+      await draft.save();
       goTo(hasHistory ? "history" : "source");
     } catch (error) {
       showError(t("setup.saveFailed"), error);

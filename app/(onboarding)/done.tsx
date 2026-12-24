@@ -30,7 +30,8 @@ import {
   useSetupIssues,
   useTargetAnalysis,
 } from "@hooks/useEvaluation";
-import { usePastProgress } from "@hooks/usePastResults";
+import { usePastHalfYears, usePastProgress } from "@hooks/usePastResults";
+import { useRuleset } from "@hooks/useRuleset";
 import { useTranslation } from "@locales/index";
 import { useCourseStore } from "@stores/courseStore";
 import { useFirstGradeIntent } from "@stores/firstGradeIntent";
@@ -44,6 +45,9 @@ export default function OnboardingDoneScreen() {
   const subjects = useCourseStore((state) => state.subjects);
   const visualFor = useSubjectVisualResolver();
   const [saving, setSaving] = useState<"grade" | "overview" | null>(null);
+  const { ruleset } = useRuleset();
+  const past = usePastHalfYears();
+  const finished = past.length === ruleset?.halfYears.length;
   useVisit("done");
 
   const finish = async (subjectId: string | null) => {
@@ -63,23 +67,41 @@ export default function OnboardingDoneScreen() {
   return (
     <OnboardingStep
       title={title}
-      primaryMenu={{
-        title: t("onboarding.done.firstGrade"),
-        menuTitle: t("home.empty.pickSubject"),
-        loading: saving === "grade",
-        actions: subjects.map((subject) => ({
-          id: subject.id,
-          title: subject.name,
-          image: visualFor(subject).sf,
-        })),
-        onSelect: (id) => void finish(id),
-      }}
-      secondary={{
-        title: t("onboarding.finish"),
-        loading: saving === "overview",
-        disabled: saving !== null,
-        onPress: () => void finish(null),
-      }}
+      // All half-years done: no grade left to enter, only exams.
+      primary={
+        finished
+          ? {
+              title: t("onboarding.finish"),
+              loading: saving !== null,
+              onPress: () => void finish(null),
+            }
+          : undefined
+      }
+      primaryMenu={
+        finished
+          ? undefined
+          : {
+              title: t("onboarding.done.firstGrade"),
+              menuTitle: t("home.empty.pickSubject"),
+              loading: saving === "grade",
+              actions: subjects.map((subject) => ({
+                id: subject.id,
+                title: subject.name,
+                image: visualFor(subject).sf,
+              })),
+              onSelect: (id) => void finish(id),
+            }
+      }
+      secondary={
+        finished
+          ? undefined
+          : {
+              title: t("onboarding.finish"),
+              loading: saving === "overview",
+              disabled: saving !== null,
+              onPress: () => void finish(null),
+            }
+      }
     >
       <Animated.View
         entering={reduceMotion ? undefined : FadeIn.duration(400)}

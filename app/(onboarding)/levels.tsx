@@ -20,7 +20,7 @@ export default function OnboardingLevelsScreen() {
   const { editing, progress, nextLabel, go, open } =
     useOnboardingStep("levels");
   const draft = useLevelsDraft();
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState<"next" | "later" | null>(null);
   const need =
     draft.min === draft.max
       ? t("setup.levels.need", { count: draft.min })
@@ -37,15 +37,17 @@ export default function OnboardingLevelsScreen() {
         : (draft.issues.find((issue) => issue.severity === "error")?.message ??
           t("onboarding.fixIssue"));
 
-  const next = async () => {
-    setSaving(true);
+  // "Später" keeps the choice as it is: students who have not chosen yet, or
+  // whose combination the rules do not know, must get past this step.
+  const next = async (mode: "next" | "later") => {
+    setSaving(mode);
     try {
       await draft.save();
       go("exams");
     } catch (error) {
       showError(t("setup.saveFailed"), error);
     } finally {
-      setSaving(false);
+      setSaving(null);
     }
   };
 
@@ -60,9 +62,19 @@ export default function OnboardingLevelsScreen() {
       primary={{
         title: nextLabel,
         disabled: !draft.canSave,
-        loading: saving,
-        onPress: () => void next(),
+        loading: saving === "next",
+        onPress: () => void next("next"),
       }}
+      secondary={
+        draft.canSave && saving !== "later"
+          ? undefined
+          : {
+              title: t("onboarding.later"),
+              disabled: saving !== null,
+              loading: saving === "later",
+              onPress: () => void next("later"),
+            }
+      }
     >
       {draft.ruleset ? (
         <LevelPicker

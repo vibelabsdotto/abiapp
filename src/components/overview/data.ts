@@ -48,10 +48,11 @@ export interface SetupFix {
 
 /** Where the student fixes an issue of the setup; null for all others. */
 export function setupFix(issue: Issue): SetupFix | null {
-  if (isMissingSubjectIssue(issue)) {
+  if (isMissingSubjectIssue(issue) || issue.code === "setup.ninth") {
     return { href: "/setup/subjects", action: "home.status.addSubject" };
   }
-  if (issue.code.startsWith("exam.")) {
+  // "setup.focus": the profile follows from P1 and P2.
+  if (issue.code.startsWith("exam.") || issue.code === "setup.focus") {
     return { href: "/setup/exams", action: "home.status.changeExams" };
   }
   if (issue.code.startsWith("setup.")) {

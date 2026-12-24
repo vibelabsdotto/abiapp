@@ -92,7 +92,11 @@ export const LevelPicker = ({
           {title}
         </Text>
         <Chip
-          label={t("setup.levels.count", { count, need: needLabel(min, max) })}
+          label={
+            min === max
+              ? t("setup.levels.count", { count, need: min })
+              : t("setup.levels.selected", { count })
+          }
           tone={valid ? "success" : count > max ? "error" : "neutral"}
           size="medium"
         />

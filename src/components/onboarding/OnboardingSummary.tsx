@@ -12,7 +12,11 @@ import {
   compactName,
   elevatedPlural,
 } from "@components/setup";
-import { isMissingSubjectIssue } from "@components/overview/data";
+import {
+  isMissingSubjectIssue,
+  setupFix,
+  type SetupFix,
+} from "@components/overview/data";
 import { IssueBanner, ListRow, Section, formatGrade } from "@components/ui";
 import type { Issue } from "@domain/model";
 import { useEvaluation, useSetupIssues } from "@hooks/useEvaluation";
@@ -78,40 +82,43 @@ export const OnboardingIssues = () => {
   // A mandatory inclusion without a matching subject (BY W-Seminar, art or
   // music): say it now, not only later on the overview.
   const missing = (evaluation?.issues ?? []).filter(isMissingSubjectIssue);
-  const wrong = (prefix: string): Issue | undefined =>
+  const wrong = (href: SetupFix["href"]): Issue | undefined =>
     issues.find(
-      (issue) => issue.severity !== "info" && issue.code.startsWith(prefix),
+      (issue) => issue.severity !== "info" && setupFix(issue)?.href === href,
     );
-  const levels = wrong("setup.");
-  const exams = wrong("exam.");
+  const subjects = wrong("/setup/subjects");
+  const levels = wrong("/setup/levels");
+  const exams = wrong("/setup/exams");
   const examsOpen = required === 0 || assigned.length < required;
 
   if (!ruleset) return null;
+  const addSubject = t("onboarding.done.addSubject");
+  const banners: { issue: Issue; title?: string; place: OnboardingPlace }[] = [
+    ...[...missing, subjects].map((issue) => ({
+      issue,
+      title: addSubject,
+      place: "subjects" as const,
+    })),
+    { issue: levels, place: "levels" as const },
+    { issue: exams, place: "exams" as const },
+  ].filter((item): item is typeof item & { issue: Issue } => !!item.issue);
+  // What blocks the calculation comes first.
+  const rank = ({ issue }: { issue: Issue }) =>
+    issue.severity === "error" ? 0 : 1;
+  banners.sort((a, b) => rank(a) - rank(b));
+
   return (
     <>
-      {missing.map((issue, index) => (
+      {banners.map(({ issue, title, place }, index) => (
         <IssueBanner
           key={`${issue.code}-${index}`}
-          severity="warning"
-          title={t("onboarding.done.addSubject")}
+          severity={issue.severity}
+          title={title}
           message={issue.message}
-          onPress={edit("subjects")}
+          onPress={edit(place)}
         />
       ))}
-      {levels ? (
-        <IssueBanner
-          severity={levels.severity}
-          message={levels.message}
-          onPress={edit("levels")}
-        />
-      ) : null}
-      {exams ? (
-        <IssueBanner
-          severity={exams.severity}
-          message={exams.message}
-          onPress={edit("exams")}
-        />
-      ) : examsOpen ? (
+      {!exams && examsOpen ? (
         <IssueBanner
           severity="info"
           message={t("onboarding.done.examsLater")}

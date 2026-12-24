@@ -19,6 +19,7 @@ import {
   RulesetCard,
   applyRulesChange,
   showError,
+  showRulesChanged,
 } from "@components/setup";
 import { SegmentedControl } from "@components/ui";
 import type { RulesetSummary } from "@domain/model";
@@ -61,6 +62,8 @@ export default function OnboardingYearScreen() {
           rulesetId: ruleset.id,
         });
         if (!result) return;
+        // On the way through, the next steps show the consequences anyway.
+        if (editing) showRulesChanged(result);
       }
       // The goal of the first page, now that the profile exists.
       if (!editing) await commitTarget();
@@ -119,7 +122,7 @@ const Rules = ({
   const today = new Date();
   const halfYearOn = (date: Date) => currentHalfYearOf(profile, [], date) ?? 0;
   const current = halfYearOn(today);
-  const past = pastHalfYearsOf(profile, today).length;
+  const past = pastHalfYearsOf(profile, [], today).length;
   const started = hasStartedQualification(halfYearOn, today);
   const label = ruleset.halfYears[current] ?? "";
 

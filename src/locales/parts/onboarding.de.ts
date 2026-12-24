@@ -141,7 +141,7 @@ export const onboardingDE = {
     subjects: {
       title: "Welche Fächer hast du?",
       intro:
-        "Alle aus der Qualifikationsphase. Fehlt eins, lege es unten selbst an.",
+        "Alle aus {{first}} bis {{last}}. Fehlt eins, lege es unten selbst an.",
     },
     levels: {
       title: "Welche {{name}} hast du?",
@@ -191,7 +191,7 @@ export const onboardingDE = {
       needUnreachable:
         "Mit 15 Punkten überall reicht es nicht für {{grade}}. Du kannst dein Ziel jederzeit ändern.",
       fixFirst:
-        "Sobald der Hinweis unten erledigt ist, siehst du, was du für {{grade}} brauchst.",
+        "Sobald der rote Hinweis erledigt ist, siehst du, was du für {{grade}} brauchst.",
       firstGrade: "Erste Note eintragen",
       examsLater: "Deine Prüfungsfächer sind noch nicht vollständig.",
       summary: "Deine Angaben",

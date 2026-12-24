@@ -43,7 +43,8 @@ export const ExamWeightRow = ({ leading }: { leading?: React.ReactNode }) => {
       trigger={
         <ListRow
           title={t("setup.examWeight.title")}
-          accessibilityLabel={`${t("setup.examWeight.title")}, ${label}`}
+          subtitle={t("setup.examWeight.of")}
+          accessibilityLabel={`${t("setup.examWeight.title")} ${t("setup.examWeight.of")}, ${label}`}
           leading={leading}
           trailing={<PickerValue label={label} />}
         />

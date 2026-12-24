@@ -178,6 +178,14 @@ export interface CustomSubjectDraft {
   orphan: boolean;
 }
 
+/** What stands in the form "Eigenes Fach hinzufügen". */
+export interface TypedSubject {
+  name: string;
+  field: SubjectField | null;
+}
+
+const EMPTY_TYPED: TypedSubject = { name: "", field: null };
+
 export interface SubjectsSaveResult {
   saved: boolean;
   issues: Issue[];
@@ -246,6 +254,27 @@ export function useSubjectsDraft(options?: { preselect?: readonly string[] }) {
   const [keys, setKeys] = useState<string[]>(initial.keys);
   const [custom, setCustom] = useState<CustomSubjectDraft[]>(initial.custom);
 
+  /** Own subject in the form that was not added yet. */
+  const [typed, setTyped] = useState<TypedSubject>(EMPTY_TYPED);
+  const typedName = typed.name.trim();
+  /** Complete: saving takes it along, so it is never lost. */
+  const pending = useMemo<CustomSubjectDraft[]>(
+    () =>
+      typedName && typed.field
+        ? [
+            {
+              key: "new:typed",
+              subjectId: null,
+              name: typedName,
+              field: typed.field,
+              selected: true,
+              orphan: false,
+            },
+          ]
+        : [],
+    [typed.field, typedName],
+  );
+
   const toggleKey = useCallback((key: string) => {
     setKeys((current) =>
       current.includes(key)
@@ -276,6 +305,7 @@ export function useSubjectsDraft(options?: { preselect?: readonly string[] }) {
         orphan: false,
       },
     ]);
+    setTyped(EMPTY_TYPED);
   }, []);
 
   const removeCustom = useCallback((key: string) => {
@@ -283,13 +313,16 @@ export function useSubjectsDraft(options?: { preselect?: readonly string[] }) {
   }, []);
 
   const selectedCount =
-    keys.length + custom.filter((item) => item.selected).length;
+    keys.length +
+    custom.filter((item) => item.selected).length +
+    pending.length;
   const minimum = ruleset ? minimumSubjects(ruleset) : 1;
   const input = useEngineInput();
   /** Mandatory Block I subjects the current choice still lacks. */
   const gaps = useMemo(
-    () => draftSubjectGaps(input, ruleset, keys, custom, subjects),
-    [input, ruleset, keys, custom, subjects],
+    () =>
+      draftSubjectGaps(input, ruleset, keys, [...custom, ...pending], subjects),
+    [input, ruleset, keys, custom, pending, subjects],
   );
 
   const dirty = useMemo(() => {
@@ -299,8 +332,8 @@ export function useSubjectsDraft(options?: { preselect?: readonly string[] }) {
     const sameCustom =
       custom.length === initial.custom.length &&
       custom.every((item) => item.subjectId !== null && item.selected);
-    return !(sameKeys && sameCustom);
-  }, [custom, initial, keys]);
+    return !(sameKeys && sameCustom) || typedName.length > 0;
+  }, [custom, initial, keys, typedName]);
 
   /** Subjects that would be removed although they hold entries. */
   const removalsWithData = useMemo(() => {
@@ -327,24 +360,38 @@ export function useSubjectsDraft(options?: { preselect?: readonly string[] }) {
       (a, b) => (known.get(a) ?? 0) - (known.get(b) ?? 0),
     );
     const issues = await syncCatalogSubjects(ordered);
-    for (const item of custom) {
-      if (item.subjectId === null && item.selected) {
-        await useCourseStore.getState().addSubject({
-          catalogKey: null,
-          name: item.name,
-          field: item.field,
-          tags: tagsForCustomField(item.field),
-          level: "basic",
-        });
+    for (const item of [...custom, ...pending]) {
+      if (item.subjectId !== null || !item.selected) continue;
+      const { id } = await useCourseStore.getState().addSubject({
+        catalogKey: null,
+        name: item.name,
+        field: item.field,
+        tags: tagsForCustomField(item.field),
+        level: "basic",
+      });
+      // The page stays on the stack: saving it again must find the subject,
+      // not delete it (with its level and results) and add a new one.
+      const saved = { ...item, key: id, subjectId: id };
+      if (pending.includes(item)) {
+        setCustom((current) => [...current, saved]);
+        setTyped(EMPTY_TYPED);
+      } else {
+        setCustom((current) =>
+          current.map((other) => (other.key === item.key ? saved : other)),
+        );
       }
     }
     return { saved: true, issues };
-  }, [custom, keys, ruleset, withData]);
+  }, [custom, keys, pending, ruleset, withData]);
 
   return {
     ruleset,
     keys,
     custom,
+    typed,
+    setTyped,
+    /** Name typed, Aufgabenfeld still missing. */
+    fieldMissing: typedName.length > 0 && typed.field === null,
     toggleKey,
     toggleCustom,
     addCustom,
@@ -353,8 +400,9 @@ export function useSubjectsDraft(options?: { preselect?: readonly string[] }) {
     minimum,
     // A saved choice below today's minimum may still grow (settings).
     canSave:
-      selectedCount >= minimum ||
-      (savedCount > 0 && selectedCount >= savedCount),
+      (typedName.length === 0 || typed.field !== null) &&
+      (selectedCount >= minimum ||
+        (savedCount > 0 && selectedCount >= savedCount)),
     gaps,
     dirty,
     removalsWithData,
@@ -370,9 +418,12 @@ export function useSubjectsDraft(options?: { preselect?: readonly string[] }) {
 export function subjectsNote(
   draft: Pick<
     ReturnType<typeof useSubjectsDraft>,
-    "canSave" | "selectedCount" | "minimum" | "gaps"
+    "canSave" | "selectedCount" | "minimum" | "gaps" | "fieldMissing" | "typed"
   >,
 ): string {
+  if (draft.fieldMissing) {
+    return t("setup.subjects.fieldMissing", { name: draft.typed.name.trim() });
+  }
   if (!draft.canSave) {
     return t("setup.subjects.minHint", {
       count: draft.selectedCount,

@@ -27,27 +27,41 @@ import {
   type PastValue,
 } from "@utils/pastHalfYears";
 
-/** Half-years with a report card today; empty without a profile. */
+/**
+ * Half-years with a report card today, plus those that already hold a
+ * result: after a change of the Abitur year they must stay in sight, because
+ * they still count. Empty without a profile.
+ */
 export function pastHalfYearsOf(
   profile: Pick<ProfileRecord, "rulesetId" | "abiturYear"> | null,
+  courses: readonly CourseRecord[],
   date: Date = new Date(),
 ): number[] {
   if (!profile) return [];
   const ruleset = tryDomain(() => getRulesetSummary(profile.rulesetId)).value;
   if (!ruleset) return [];
-  return pastHalfYears({
-    // Without courses the calendar alone decides: typing results must not
-    // add columns under the student's fingers.
+  const past = pastHalfYears({
     current: currentHalfYearOf(profile, [], date) ?? 0,
     halfYearCount: ruleset.halfYears.length,
     abiturYear: profile.abiturYear,
     date,
   });
+  return ruleset.halfYears
+    .map((_, halfYear) => halfYear)
+    .filter(
+      (halfYear) =>
+        past.includes(halfYear) ||
+        courses.some(
+          (course) =>
+            course.halfYear === halfYear && course.officialPoints !== null,
+        ),
+    );
 }
 
 export function usePastHalfYears(): number[] {
   const profile = useProfileStore((state) => state.profile);
-  return useMemo(() => pastHalfYearsOf(profile), [profile]);
+  const courses = useCourseStore((state) => state.courses);
+  return useMemo(() => pastHalfYearsOf(profile, courses), [profile, courses]);
 }
 
 const keyOf = (cell: PastCell) => `${cell.subjectId}#${cell.halfYear}`;
@@ -80,7 +94,9 @@ export function usePastProgress(): { filled: number; total: number } {
 
 export function usePastResults() {
   const { ruleset } = useRuleset();
-  const halfYears = usePastHalfYears();
+  // Fixed while the page is open: clearing the last result of a half-year
+  // must not take its column away under the student's fingers.
+  const [halfYears] = useState(usePastHalfYears());
   const records = useCourseStore((state) => state.subjects);
   const courses = useCourseStore((state) => state.courses);
   const setPastResult = useCourseStore((state) => state.setPastResult);

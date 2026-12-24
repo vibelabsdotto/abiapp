@@ -152,6 +152,19 @@ export async function applyRulesChange(
   return changeRules({ ...input, allowDataLoss: true });
 }
 
+/**
+ * Says what a change of state, year or version did to the subjects; false
+ * when there is nothing to say (deleted entries were confirmed before).
+ */
+export const showRulesChanged = (result: RuleChangeResult): boolean => {
+  const warnings = result.issues.filter(
+    (issue) => issue.code !== "rules.halfYears.dataLoss",
+  );
+  if (warnings.length === 0) return false;
+  Alert.alert(t("setup.rulesChange.doneTitle"), issueLines(warnings));
+  return true;
+};
+
 /** Plural for the elevated level ("Leistungskurse", "eA-Fächer"). */
 export const elevatedPlural = (
   ruleset: Pick<RulesetSummary, "levelNames"> | null,

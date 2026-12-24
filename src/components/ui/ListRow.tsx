@@ -180,6 +180,7 @@ export const ListRow = ({
           subtitleIsText ? (
             <Text
               maxFontSizeMultiplier={FontScale.heading}
+              android_hyphenationFrequency="normal"
               style={[Type.footnote, { color: colors.textSecondary }]}
               numberOfLines={stacked ? 4 : 2}
             >
