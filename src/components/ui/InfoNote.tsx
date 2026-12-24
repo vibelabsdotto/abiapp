@@ -11,7 +11,6 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
 import { Info } from "lucide-react-native";
 
 import { Type } from "@constants/typography";
@@ -49,7 +48,7 @@ export const InfoButton = ({ open, onPress, topic }: InfoButtonProps) => {
   );
 };
 
-/** The revealed explanation (fades in). */
+/** The revealed explanation. */
 export const InfoText = ({
   children,
   style,
@@ -59,11 +58,11 @@ export const InfoText = ({
 }) => {
   const colors = useThemeStore((state) => state.colors);
   return (
-    <Animated.View entering={FadeIn.duration(160)} style={style}>
+    <View style={style}>
       <Text style={[Type.footnote, { color: colors.textSecondary }]}>
         {children}
       </Text>
-    </Animated.View>
+    </View>
   );
 };
 

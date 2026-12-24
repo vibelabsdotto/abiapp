@@ -9,7 +9,6 @@
 
 import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
 
 import { CloudBackupSection } from "@components/backup";
 import {
@@ -41,7 +40,6 @@ import { useThemeStore } from "@stores/themeStore";
 
 export default function OnboardingDoneScreen() {
   const { t } = useTranslation();
-  const reduceMotion = useReducedMotion();
   const subjects = useCourseStore((state) => state.subjects);
   const visualFor = useSubjectVisualResolver();
   const [saving, setSaving] = useState<"grade" | "overview" | null>(null);
@@ -103,13 +101,10 @@ export default function OnboardingDoneScreen() {
             }
       }
     >
-      <Animated.View
-        entering={reduceMotion ? undefined : FadeIn.duration(400)}
-        style={styles.result}
-      >
+      <View style={styles.result}>
         {standing}
         <Need />
-      </Animated.View>
+      </View>
       <OnboardingIssues />
       <OnboardingSummary />
       <CloudBackupSection />

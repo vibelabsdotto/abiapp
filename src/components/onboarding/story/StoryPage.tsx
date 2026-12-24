@@ -11,9 +11,8 @@
 //    crossfade inside it). Corners keep their roundness as a share of the
 //    short side, so the card's soft corners open into the pill's round ends.
 // 3. The headline that answers the answer, the scene and its text arrive
-//    under it; "Weiter" fades in and works at
-//    once. The scene plays when the label has landed, then stands still;
-//    tapping it plays it again.
+//    under it; "Weiter" is there at once. The scene plays when the label
+//    has landed, then stands still; tapping it plays it again.
 //
 // Back (header, Android back) is its own move on the same clock: the scene
 // gives way, the label grows back into the filled card, the question and

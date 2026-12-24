@@ -15,7 +15,6 @@ import {
 import { Stack } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated, { FadeIn } from "react-native-reanimated";
 
 import { AndroidKeyboardAvoider } from "@components/common/AndroidKeyboardAvoider";
 import { Button } from "@components/common/Button";
@@ -109,7 +108,7 @@ interface OnboardingStepProps {
   keyboardAware?: boolean;
   /**
    * Story pages that change in place (question, then its scene): the bar
-   * slides to the new step and a footer button that appears fades in.
+   * slides to the new step.
    */
   inPlace?: boolean;
   /**
@@ -315,18 +314,16 @@ export const OnboardingStep = ({
               }
             />
           ) : primary ? (
-            <Animated.View
-              entering={inPlace ? FadeIn.duration(280) : undefined}
-            >
-              <Button
-                title={primary.title}
-                onPress={primary.onPress}
-                disabled={primary.disabled}
-                loading={primary.loading}
-                size="large"
-                fullWidth
-              />
-            </Animated.View>
+            // Never animated in: an entering animation the system drops would
+            // leave the only way forward invisible.
+            <Button
+              title={primary.title}
+              onPress={primary.onPress}
+              disabled={primary.disabled}
+              loading={primary.loading}
+              size="large"
+              fullWidth
+            />
           ) : null}
           {secondary ? (
             <Button
