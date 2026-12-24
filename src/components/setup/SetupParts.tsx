@@ -280,6 +280,15 @@ export const OnboardingStep = ({
           {footerNote ? (
             <Text
               accessibilityLiveRegion="polite"
+              // Under a keypad always one line: a second one would move the
+              // keys between two taps and enter a wrong result.
+              {...(accessory
+                ? {
+                    maxFontSizeMultiplier: FontScale.grid,
+                    numberOfLines: 1,
+                    adjustsFontSizeToFit: true,
+                  }
+                : null)}
               style={[
                 Type.footnote,
                 styles.note,
