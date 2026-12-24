@@ -201,7 +201,7 @@ export const setupEN = {
         "Choose your {{levels}} first, then you can assign them here.",
       lostTitle: "Delete exam result?",
       lostMessage:
-        "These subjects are no longer exam subjects and lose their result: {{subjects}}.",
+        "These exams are dropped and their result is deleted: {{subjects}}.",
       lostConfirm: "Delete and save",
       variant: "Exam variant",
       slots: "Exam subjects",

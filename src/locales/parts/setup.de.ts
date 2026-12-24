@@ -201,7 +201,7 @@ export const setupDE = {
         "Wähle zuerst deine {{levels}}, dann kannst du sie hier zuordnen.",
       lostTitle: "Prüfungsergebnis löschen?",
       lostMessage:
-        "Diese Fächer sind dann keine Prüfungsfächer mehr, ihr Ergebnis wird gelöscht: {{subjects}}.",
+        "Diese Prüfungen fallen dann weg, ihr Ergebnis wird gelöscht: {{subjects}}.",
       lostConfirm: "Löschen und sichern",
       variant: "Prüfungsvariante",
       slots: "Prüfungsfächer",

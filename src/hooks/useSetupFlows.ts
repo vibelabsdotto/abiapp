@@ -669,14 +669,18 @@ export function useExamsDraft(kept?: ExamsChoice) {
       : undefined;
   }, [chosenVariant, effective, saved, subjects]);
 
-  /** Names of the subjects whose exam result would be deleted. */
+  /** Exams (subject, else component) whose result would be deleted. */
   const lostResults = useMemo(() => {
     const { lost } = moveExamResults(results, owners, effective);
     return lost.map((result) => {
       const subject = subjects.find((item) => item.id === owners[result.slot]);
-      return subject?.name ?? result.slot;
+      if (subject) return subject.name;
+      const component = ruleset?.examVariants
+        .find((item) => item.id === initial.variantId)
+        ?.components.find((item) => item.slot === result.slot);
+      return component?.label ?? result.slot;
     });
-  }, [effective, owners, results, subjects]);
+  }, [effective, initial, owners, results, ruleset, subjects]);
 
   const save = useCallback(
     () => assignExamSlots(effective, variant?.id ?? null),
