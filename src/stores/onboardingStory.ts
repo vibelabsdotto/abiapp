@@ -22,6 +22,7 @@ import {
   type Question,
   type StoryStep,
 } from "@utils/onboardingStory";
+import type { KeptDrafts } from "@utils/keptDrafts";
 
 /** Preselected goal (2,0). */
 export const DEFAULT_TARGET_TENTHS = 20;
@@ -29,7 +30,7 @@ export const DEFAULT_TARGET_TENTHS = 20;
 type Answers = { [Q in Question]?: Answer<Q> };
 
 interface OnboardingStoryState {
-  /** Goal in tenths; null until "Weiter" on the goal page. */
+  /** Goal in tenths; null until one is chosen on the goal page. */
   target: number | null;
   /** Chosen state; the profile only exists after the year. */
   state: StateCode | null;
@@ -38,6 +39,8 @@ interface OnboardingStoryState {
   skippedAt: StoryStep | null;
   /** Step the student is on; null before the start. */
   place: OnboardingPlace | null;
+  /** Choices of the setup steps not saved with "Weiter" yet. */
+  drafts: KeptDrafts;
   /**
    * Counts changes made from the summary. Steps still on the stack start
    * over from the saved data, so going back never shows an old choice.
@@ -58,6 +61,10 @@ interface OnboardingStoryState {
    * comes before state and year create it). No-op without a choice.
    */
   commitTarget: () => Promise<void>;
+  keepDraft: <K extends keyof KeptDrafts>(
+    step: K,
+    draft: KeptDrafts[K] | undefined,
+  ) => void;
   /** "Übernehmen" on a step opened from the summary. */
   applyEdit: () => void;
   reset: () => void;
@@ -69,6 +76,7 @@ const EMPTY = {
   answers: {},
   skippedAt: null,
   place: null,
+  drafts: {} as KeptDrafts,
   revision: 0,
 };
 
@@ -102,18 +110,24 @@ export const useOnboardingStory = create<OnboardingStoryState>()(
           await profiles.setTarget(target);
         }
       },
-      applyEdit: () => set((state) => ({ revision: state.revision + 1 })),
+      keepDraft: (step, draft) => {
+        if (get().drafts[step] === draft) return;
+        set((state) => ({ drafts: { ...state.drafts, [step]: draft } }));
+      },
+      applyEdit: () =>
+        set((state) => ({ revision: state.revision + 1, drafts: {} })),
       reset: () => set(EMPTY),
     }),
     {
       name: "abiapp.onboarding",
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ target, state, skippedAt, place }) => ({
+      partialize: ({ target, state, skippedAt, place, drafts }) => ({
         target,
         state,
         skippedAt,
         place,
+        drafts,
       }),
       merge: (persisted, current) => {
         const stored = (persisted ?? {}) as Partial<OnboardingStoryState>;
@@ -126,6 +140,7 @@ export const useOnboardingStory = create<OnboardingStoryState>()(
           skippedAt:
             STORY_STEPS.find((step) => step === stored.skippedAt) ?? null,
           place: isOnboardingPlace(stored.place) ? stored.place : null,
+          drafts: stored.drafts ?? {},
         };
       },
     },

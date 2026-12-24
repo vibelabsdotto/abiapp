@@ -33,6 +33,18 @@ import {
 import { useEngineInput } from "./useEvaluation";
 import { useRuleset } from "./useRuleset";
 import { moveExamResults } from "@utils/examResults";
+import {
+  examsDiffer,
+  restoreExams,
+  restoreSubjects,
+  sameMembers,
+  subjectsDiffer,
+  type CustomSubjectDraft,
+  type ExamAssignment,
+  type ExamsChoice,
+  type SubjectsChoice,
+  type TypedSubject,
+} from "@utils/keptDrafts";
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -166,23 +178,7 @@ function validateDraft(
 // Subjects
 // ---------------------------------------------------------------------------
 
-export interface CustomSubjectDraft {
-  /** Stable row key: subject id or a temporary key for new subjects. */
-  key: string;
-  /** Saved subject; null until the draft is saved. */
-  subjectId: string | null;
-  name: string;
-  field: SubjectField;
-  selected: boolean;
-  /** Catalog subject of another state (counts as own subject if kept). */
-  orphan: boolean;
-}
-
-/** What stands in the form "Eigenes Fach hinzufügen". */
-export interface TypedSubject {
-  name: string;
-  field: SubjectField | null;
-}
+export type { CustomSubjectDraft, TypedSubject };
 
 const EMPTY_TYPED: TypedSubject = { name: "", field: null };
 
@@ -243,19 +239,26 @@ const initialSubjectsDraft = (
   };
 };
 
-export function useSubjectsDraft(options?: { preselect?: readonly string[] }) {
+export function useSubjectsDraft(options?: {
+  preselect?: readonly string[];
+  /** Unsaved choice of an earlier visit. */
+  kept?: SubjectsChoice;
+}) {
   const { ruleset } = useRuleset();
   const subjects = useCourseStore((state) => state.subjects);
   const withData = useSubjectsWithData();
   const [initial] = useState(() =>
     initialSubjectsDraft(subjects, ruleset, options?.preselect ?? []),
   );
+  const [start] = useState(() =>
+    restoreSubjects(options?.kept, initial, catalogIndex(ruleset)),
+  );
   const [savedCount] = useState(subjects.length);
-  const [keys, setKeys] = useState<string[]>(initial.keys);
-  const [custom, setCustom] = useState<CustomSubjectDraft[]>(initial.custom);
+  const [keys, setKeys] = useState<string[]>(start.keys);
+  const [custom, setCustom] = useState<CustomSubjectDraft[]>(start.custom);
 
   /** Own subject in the form that was not added yet. */
-  const [typed, setTyped] = useState<TypedSubject>(EMPTY_TYPED);
+  const [typed, setTyped] = useState<TypedSubject>(start.typed);
   const typedName = typed.name.trim();
   /** Complete: saving takes it along, so it is never lost. */
   const pending = useMemo<CustomSubjectDraft[]>(
@@ -335,6 +338,14 @@ export function useSubjectsDraft(options?: { preselect?: readonly string[] }) {
     return !(sameKeys && sameCustom) || typedName.length > 0;
   }, [custom, initial, keys, typedName]);
 
+  /** The choice while it differs from the saved subjects. */
+  const preselect = options?.preselect;
+  const unsaved = useMemo<SubjectsChoice | undefined>(() => {
+    const choice = { keys, custom, typed };
+    const saved = initialSubjectsDraft(subjects, ruleset, preselect ?? []);
+    return subjectsDiffer(choice, saved) ? choice : undefined;
+  }, [custom, keys, preselect, ruleset, subjects, typed]);
+
   /** Subjects that would be removed although they hold entries. */
   const removalsWithData = useMemo(() => {
     const removal = draftRemoval(ruleset, keys, custom);
@@ -405,6 +416,7 @@ export function useSubjectsDraft(options?: { preselect?: readonly string[] }) {
         (savedCount > 0 && selectedCount >= savedCount)),
     gaps,
     dirty,
+    unsaved,
     removalsWithData,
     withData,
     save,
@@ -444,16 +456,22 @@ export function subjectsNote(
 // Elevated level
 // ---------------------------------------------------------------------------
 
-export function useLevelsDraft() {
+const elevatedIdsOf = (subjects: readonly SubjectRecord[]) =>
+  subjects
+    .filter((subject) => subject.level === "elevated")
+    .map((subject) => subject.id);
+
+/** `kept`: unsaved choice of an earlier visit. */
+export function useLevelsDraft(kept?: readonly string[]) {
   const { ruleset } = useRuleset();
   const subjects = useCourseStore((state) => state.subjects);
   const input = useEngineInput();
-  const [initial] = useState(() =>
-    subjects
-      .filter((subject) => subject.level === "elevated")
-      .map((subject) => subject.id),
+  const [initial] = useState(() => elevatedIdsOf(subjects));
+  const [elevatedIds, setElevatedIds] = useState<string[]>(
+    () =>
+      kept?.filter((id) => subjects.some((subject) => subject.id === id)) ??
+      initial,
   );
-  const [elevatedIds, setElevatedIds] = useState<string[]>(initial);
 
   const toggle = useCallback((id: string) => {
     setElevatedIds((current) =>
@@ -487,6 +505,14 @@ export function useLevelsDraft() {
   const dirty =
     count !== initial.length || elevatedIds.some((id) => !initial.includes(id));
 
+  const unsaved = useMemo(
+    () =>
+      sameMembers(elevatedIds, elevatedIdsOf(subjects))
+        ? undefined
+        : elevatedIds,
+    [elevatedIds, subjects],
+  );
+
   const save = useCallback(
     () => setElevatedSubjects(elevatedIds),
     [elevatedIds],
@@ -504,6 +530,7 @@ export function useLevelsDraft() {
     countValid,
     canSave: countValid && !issues.some((issue) => issue.severity === "error"),
     dirty,
+    unsaved,
     save,
   };
 }
@@ -512,15 +539,16 @@ export function useLevelsDraft() {
 // Exam subjects
 // ---------------------------------------------------------------------------
 
-export type ExamAssignment = Partial<Record<ExamSlot, string | null>>;
+export type { ExamAssignment };
 
-export function useExamsDraft() {
+/** `kept`: unsaved choice of an earlier visit. */
+export function useExamsDraft(kept?: ExamsChoice) {
   const { ruleset } = useRuleset();
   const profile = useProfileStore((state) => state.profile);
   const subjects = useCourseStore((state) => state.subjects);
   const input = useEngineInput();
 
-  const [initial] = useState(() => {
+  const saved = useMemo(() => {
     const assignment: ExamAssignment = {};
     for (const subject of subjects) {
       if (subject.examSlot) assignment[subject.examSlot] = subject.id;
@@ -528,11 +556,17 @@ export function useExamsDraft() {
     const variantId =
       profile?.examVariantId ?? ruleset?.examVariants[0]?.id ?? null;
     return { assignment, variantId };
-  });
+  }, [profile, ruleset, subjects]);
+  const [initial] = useState(saved);
+  const [restored] = useState(() =>
+    restoreExams(kept, elevatedIdsOf(subjects)),
+  );
   const results = useExamStore((state) => state.results);
-  const [variantId, setVariantId] = useState<string | null>(initial.variantId);
+  const [variantId, setVariantId] = useState<string | null>(
+    (restored ?? initial).variantId,
+  );
   const [assignment, setAssignment] = useState<ExamAssignment>(
-    initial.assignment,
+    (restored ?? initial).assignment,
   );
 
   const variant =
@@ -610,6 +644,14 @@ export function useExamsDraft() {
     return false;
   }, [effective, initial, required, variant]);
 
+  const chosenVariant = variant?.id ?? null;
+  const unsaved = useMemo<ExamsChoice | undefined>(() => {
+    const choice = { variantId: chosenVariant, assignment: effective };
+    return examsDiffer(choice, saved)
+      ? { ...choice, elevatedIds: elevatedIdsOf(subjects) }
+      : undefined;
+  }, [chosenVariant, effective, saved, subjects]);
+
   /** Names of the subjects whose exam result would be deleted. */
   const lostResults = useMemo(() => {
     const { lost } = moveExamResults(results, initial.assignment, effective);
@@ -643,6 +685,9 @@ export function useExamsDraft() {
     canContinue: isComplete && !hasErrors,
     lostResults,
     dirty,
+    /** The choice came from an earlier visit. */
+    restored: restored !== null,
+    unsaved,
     save,
   };
 }

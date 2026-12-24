@@ -21,13 +21,18 @@ export default function OnboardingGoalScreen() {
   const { editing, progress, nextLabel, go, open, skip } =
     useOnboardingStep("goal");
   const colors = useThemeStore((state) => state.colors);
-  const initial = useStoryTarget();
   const chooseTarget = useOnboardingStory((state) => state.chooseTarget);
   const commitTarget = useOnboardingStory((state) => state.commitTarget);
-  const [selected, setSelected] = useState(initial);
+  const [selected, setSelected] = useState(useStoryTarget());
   const [saving, setSaving] = useState(false);
   const points = minPointsForGrade(selected);
   const grade = formatGrade(selected, locale);
+
+  const choose = (tenths: number) => {
+    setSelected(tenths);
+    // Kept right away: going back or closing the app loses nothing.
+    if (!editing) chooseTarget(tenths);
+  };
 
   const next = async () => {
     setSaving(true);
@@ -55,8 +60,6 @@ export default function OnboardingGoalScreen() {
         editing
           ? undefined
           : () => {
-              // A goal picked before "Überspringen" still counts.
-              if (selected !== initial) chooseTarget(selected);
               skip("goal");
               open("state");
             }
@@ -77,7 +80,7 @@ export default function OnboardingGoalScreen() {
           {grade}
         </Text>
       </View>
-      <GradeGrid value={selected} currentTenths={null} onChange={setSelected} />
+      <GradeGrid value={selected} currentTenths={null} onChange={choose} />
     </OnboardingStep>
   );
 }

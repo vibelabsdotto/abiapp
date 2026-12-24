@@ -4,6 +4,7 @@
 import React, { useState } from "react";
 import { useRouter } from "expo-router";
 
+import { useKeepDraft, useKeptDraft } from "@components/onboarding/keptDraft";
 import { useOnboardingStep } from "@components/onboarding/steps";
 import {
   LevelPicker,
@@ -19,7 +20,8 @@ export default function OnboardingLevelsScreen() {
   const { t, locale } = useTranslation();
   const { editing, progress, nextLabel, go, open } =
     useOnboardingStep("levels");
-  const draft = useLevelsDraft();
+  const draft = useLevelsDraft(useKeptDraft("levels"));
+  useKeepDraft("levels", draft.unsaved);
   const [saving, setSaving] = useState<"next" | "later" | null>(null);
   const need =
     draft.min === draft.max

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 
+import { useKeepDraft, useKeptDraft } from "@components/onboarding/keptDraft";
 import { useOnboardingStep } from "@components/onboarding/steps";
 import {
   OnboardingStep,
@@ -20,7 +21,11 @@ const PRESELECT = ["de", "ma"] as const;
 export default function OnboardingSubjectsScreen() {
   const { t } = useTranslation();
   const { progress, nextLabel, go } = useOnboardingStep("subjects");
-  const draft = useSubjectsDraft({ preselect: PRESELECT });
+  const draft = useSubjectsDraft({
+    preselect: PRESELECT,
+    kept: useKeptDraft("subjects"),
+  });
+  useKeepDraft("subjects", draft.unsaved);
   const subjects = useCourseStore((state) => state.subjects);
   const short = useShortHalfYear();
   const halfYears = draft.ruleset?.halfYears ?? [];

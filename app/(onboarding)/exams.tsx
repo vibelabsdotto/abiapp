@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 
 import { elevatedSlotDefaults } from "@components/onboarding/examDefaults";
+import { useKeepDraft, useKeptDraft } from "@components/onboarding/keptDraft";
 import { useOnboardingStep } from "@components/onboarding/steps";
 import { ExamPicker, OnboardingStep, showError } from "@components/setup";
 import { usePastHalfYears } from "@hooks/usePastResults";
@@ -13,22 +14,23 @@ export default function OnboardingExamsScreen() {
   const { t } = useTranslation();
   const { progress, nextLabel, go: goTo } = useOnboardingStep("exams");
   const hasHistory = usePastHalfYears().length > 0;
-  const draft = useExamsDraft();
+  const draft = useExamsDraft(useKeptDraft("exams"));
+  useKeepDraft("exams", draft.unsaved);
   const [saving, setSaving] = useState<"next" | "later" | null>(null);
 
   // Nothing assigned yet: put the elevated subjects into the slots that
   // need them (once on opening; emptying every slot stays possible).
   const prefilled = useRef(false);
-  const { assignedCount, components, subjects, assign } = draft;
+  const { assignedCount, components, subjects, assign, restored } = draft;
   useEffect(() => {
     if (prefilled.current) return;
     prefilled.current = true;
-    if (assignedCount > 0) return;
+    if (restored || assignedCount > 0) return;
     const defaults = elevatedSlotDefaults(components, subjects);
     for (const [slot, subjectId] of Object.entries(defaults)) {
       assign(slot as keyof typeof defaults, subjectId);
     }
-  }, [assignedCount, components, subjects, assign]);
+  }, [assignedCount, components, subjects, assign, restored]);
 
   const go = async (mode: "next" | "later") => {
     setSaving(mode);
