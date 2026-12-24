@@ -180,6 +180,7 @@ export const overviewEN = {
       factor: "×{{factor}}",
       prognosis: "Prognosis",
       assumptions: "Assumptions",
+      footerTopic: "How exams without a result count",
       footer:
         "Without a result, AbiApp uses the average of your courses in the exam subject.",
     },
@@ -259,6 +260,7 @@ export const overviewEN = {
     currentTotal: "You are at {{points}} points.",
     failed:
       "As long as an admission or pass condition is not met, there is no average.",
+    explainTopic: "What “open” means",
     explain:
       "Open means every course without an official result and every exam without an entry. The value applies to each of them.",
     remove: "Remove goal",

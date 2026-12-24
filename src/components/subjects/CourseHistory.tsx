@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Check, Minus } from "lucide-react-native";
 
 import { Icon, PointsBadge } from "@components/ui";
+import { useShortHalfYear } from "@hooks/useRuleset";
 import { useTranslation } from "@locales/index";
 import { useThemeStore } from "@stores/themeStore";
 import { FontScale, Radius, Type } from "@constants/typography";
@@ -29,6 +30,7 @@ export const CourseHistory = ({
 }: CourseHistoryProps) => {
   const colors = useThemeStore((state) => state.colors);
   const { t, locale } = useTranslation();
+  const short = useShortHalfYear();
 
   return (
     <View style={styles.row}>
@@ -75,7 +77,7 @@ export const CourseHistory = ({
                 { color: isSelected ? colors.accent : colors.textSecondary },
               ]}
             >
-              {cell.label}
+              {short(cell.label, cell.halfYear)}
             </Text>
             <PointsBadge
               points={cell.value.points}

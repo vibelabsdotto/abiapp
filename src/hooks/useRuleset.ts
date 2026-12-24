@@ -4,6 +4,7 @@ import { useMemo } from "react";
 
 import { getRulesetSummary } from "@domain/index";
 import type { ExamVariantInfo, RulesetSummary } from "@domain/model";
+import { useTranslation } from "@locales/index";
 import { tryDomain } from "@stores/domainAccess";
 import { useProfileStore } from "@stores/profileStore";
 
@@ -40,6 +41,21 @@ export function examVariantOf(
     ruleset.examVariants[0] ??
     null
   );
+}
+
+/** Labels longer than this ("1. Kurshalbjahr") do not fit into columns. */
+const LONG_LABEL = 6;
+
+/** Half-year label for columns and tabs: "Q1.1", or "HJ 1" for long ones. */
+export function useShortHalfYear(): (
+  label: string,
+  halfYear: number,
+) => string {
+  const { t } = useTranslation();
+  return (label, halfYear) =>
+    label.length > LONG_LABEL
+      ? t("setup.past.halfYear", { index: halfYear + 1 })
+      : label;
 }
 
 /**

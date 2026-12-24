@@ -332,6 +332,7 @@ export default function GradeEditorScreen() {
         />
 
         <Section
+          infoTopic={t("subjects.gradeEditor.weightTopic")}
           info={
             draft.kind === "exam"
               ? t("subjects.gradeEditor.weightFooterExam")

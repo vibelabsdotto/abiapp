@@ -294,7 +294,11 @@ export default function SubjectsScreen() {
           </Section>
         ) : null}
 
-        <InfoNote text={t("subjects.list.legend")} style={styles.legend} />
+        <InfoNote
+          topic={t("subjects.list.legendTopic")}
+          text={t("subjects.list.legend")}
+          style={styles.legend}
+        />
       </ScreenLayout>
     </>
   );

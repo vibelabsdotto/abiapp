@@ -178,10 +178,11 @@ export const overviewDE = {
       minPoints: "Bestanden ab {{min}} Punkten",
       variant: "Prüfungsvariante",
       noSubject: "Kein Fach zugeordnet",
-      oral: "mündlich {{points}}",
+      oral: "mündlich\u00a0{{points}}",
       factor: "×{{factor}}",
       prognosis: "Prognose",
       assumptions: "Annahmen",
+      footerTopic: "Wie Prüfungen ohne Ergebnis zählen",
       footer:
         "Ohne Ergebnis rechnet AbiApp mit dem Schnitt deiner Kurse im Prüfungsfach.",
     },
@@ -262,6 +263,7 @@ export const overviewDE = {
     currentTotal: "Du stehst bei {{points}} Punkten.",
     failed:
       "Solange eine Bedingung für Zulassung oder Bestehen nicht erfüllt ist, gibt es keinen Schnitt.",
+    explainTopic: "Was „offen“ heißt",
     explain:
       "Offen sind alle Kurse ohne amtliches Ergebnis und alle Prüfungen ohne Eintrag. Der Wert gilt für jeden davon.",
     remove: "Ziel entfernen",

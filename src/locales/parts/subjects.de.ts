@@ -24,6 +24,7 @@ export const subjectsDE = {
       emptyMessage:
         "Lege deine Fächer an. Danach trägst du Noten ein und siehst sofort deine Prognose.",
       notTakenSection: "In {{halfYear}} nicht belegt",
+      legendTopic: "Was die Zeichen bedeuten",
       legend:
         "Blasse Werte zählen nicht in Block I. Gestrichelte Werte sind geschätzt.",
       included: "eingebracht",
@@ -189,6 +190,7 @@ export const subjectsDE = {
       },
       date: "Datum",
       weight: "Gewicht",
+      weightTopic: "Wie das Gewicht zählt",
       weightFooterExam:
         "Gewicht 2 zählt unter den Klausuren doppelt, 0,5 halb.",
       weightFooterOther:
@@ -211,6 +213,7 @@ export const subjectsDE = {
       settled:
         "Das Halbjahr ist vorbei. Ohne Eintrag zählt der Schnitt aus deinen Noten: {{value}}, also {{points}}.",
       removeResult: "Ergebnis entfernen",
+      targetTopic: "Was das Halbjahresziel bringt",
       targetFooter:
         "Mit Ziel siehst du im Fach, wie viele Punkte du in der nächsten Klausur brauchst.",
       removeTarget: "Ziel entfernen",

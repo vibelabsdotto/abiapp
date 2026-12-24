@@ -26,6 +26,8 @@ export interface SectionProps {
   footer?: string;
   /** Explanation behind an info icon. */
   info?: string;
+  /** Names the explanation when there is no title to carry the icon. */
+  infoTopic?: string;
   /** Trailing header action, e.g. "Alle anzeigen". */
   action?: { title: string; onPress: () => void };
   /**
@@ -43,6 +45,7 @@ export const Section = ({
   title,
   footer,
   info,
+  infoTopic,
   action,
   variant = "grouped",
   separatorInset = 16,
@@ -135,7 +138,9 @@ export const Section = ({
       {info && title && infoOpen ? (
         <InfoText style={styles.footer}>{info}</InfoText>
       ) : null}
-      {info && !title ? <InfoNote text={info} style={styles.note} /> : null}
+      {info && !title ? (
+        <InfoNote text={info} topic={infoTopic ?? ""} style={styles.note} />
+      ) : null}
     </View>
   );
 };

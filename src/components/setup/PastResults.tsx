@@ -17,6 +17,7 @@ import { spokenPoints } from "@components/ui/spokenPoints";
 import { SubjectAvatar } from "@components/ui";
 import { FontScale, NumberType, Radius, Type } from "@constants/typography";
 import type { usePastResults } from "@hooks/usePastResults";
+import { useShortHalfYear } from "@hooks/useRuleset";
 import { useTranslation } from "@locales/index";
 import { useThemeStore } from "@stores/themeStore";
 import { sameCell, type PastCell, type PastValue } from "@utils/pastHalfYears";
@@ -29,17 +30,10 @@ const KEY_ROWS: readonly (readonly number[])[] = [
   [3, 2, 1, 0],
 ];
 
-/** Column titles longer than this ("1. Kurshalbjahr") become "HJ 1". */
-const LONG_LABEL = 6;
-
 const useCellLabel = (draft: PastResults) => {
-  const { t } = useTranslation();
-  const column = (halfYear: number) => {
-    const label = draft.ruleset?.halfYears[halfYear] ?? "";
-    return label.length > LONG_LABEL
-      ? t("setup.past.halfYear", { index: halfYear + 1 })
-      : label;
-  };
+  const short = useShortHalfYear();
+  const column = (halfYear: number) =>
+    short(draft.ruleset?.halfYears[halfYear] ?? "", halfYear);
   const cell = ({ subjectId, halfYear }: PastCell) => {
     const subject = draft.subjects.find((item) => item.id === subjectId);
     return `${subject?.name ?? ""} · ${draft.ruleset?.halfYears[halfYear] ?? ""}`;

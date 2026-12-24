@@ -183,6 +183,7 @@ export default function CourseResultScreen() {
           <View style={styles.block}>
             <PointsPicker value={target} onChange={setTarget} />
             <InfoNote
+              topic={t("subjects.courseResult.targetTopic")}
               text={t("subjects.courseResult.targetFooter")}
               style={styles.note}
             />

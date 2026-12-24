@@ -24,6 +24,7 @@ export const subjectsEN = {
       emptyMessage:
         "Add your subjects. Then enter grades and see your prognosis right away.",
       notTakenSection: "Not taken in {{halfYear}}",
+      legendTopic: "What the symbols mean",
       legend:
         "Faded values do not count in Block I. Dashed values are estimates.",
       included: "counted",
@@ -188,6 +189,7 @@ export const subjectsEN = {
       },
       date: "Date",
       weight: "Weight",
+      weightTopic: "How the weight counts",
       weightFooterExam:
         "Among exams, weight 2 counts double and 0.5 counts half.",
       weightFooterOther:
@@ -210,6 +212,7 @@ export const subjectsEN = {
       settled:
         "This semester is over. Without an entry, the average of your grades counts: {{value}}, so {{points}}.",
       removeResult: "Remove result",
+      targetTopic: "What the goal does",
       targetFooter:
         "With a goal, the subject shows how many points you need in the next exam.",
       removeTarget: "Remove goal",

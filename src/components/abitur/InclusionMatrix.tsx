@@ -8,6 +8,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { NativeMenu, type NativeMenuAction } from "@components/common";
 import { Chip, PointsBadge, formatDecimal } from "@components/ui";
 import type { RulesetSummary } from "@domain/model";
+import { useShortHalfYear } from "@hooks/useRuleset";
 import { useTranslation } from "@locales/index";
 import { useThemeStore } from "@stores/themeStore";
 import { FontScale, Radius, Type } from "@constants/typography";
@@ -26,6 +27,7 @@ interface InclusionMatrixProps {
 export const InclusionMatrix = ({ rows, ruleset }: InclusionMatrixProps) => {
   const colors = useThemeStore((state) => state.colors);
   const { t } = useTranslation();
+  const short = useShortHalfYear();
 
   return (
     <View style={[styles.card, { backgroundColor: colors.card }]}>
@@ -39,10 +41,11 @@ export const InclusionMatrix = ({ rows, ruleset }: InclusionMatrixProps) => {
         >
           {t("abitur.blockI.subject")}
         </Text>
-        {ruleset.halfYears.map((label) => (
+        {ruleset.halfYears.map((label, halfYear) => (
           <Text
             key={label}
             maxFontSizeMultiplier={FontScale.chip}
+            accessibilityLabel={label}
             numberOfLines={1}
             adjustsFontSizeToFit
             style={[
@@ -51,7 +54,7 @@ export const InclusionMatrix = ({ rows, ruleset }: InclusionMatrixProps) => {
               { color: colors.textSecondary },
             ]}
           >
-            {label}
+            {short(label, halfYear)}
           </Text>
         ))}
       </View>
