@@ -531,7 +531,7 @@ const NeedsScreen = ({ animate, onAnchor }: ScreenProps) => {
             <SubjectAvatar {...demoSubject("ma")} size={34} />
             <Text
               allowFontScaling={false}
-              style={[Type.title3, { color: colors.text }]}
+              style={[Type.headline, { color: colors.text }]}
             >
               {t("onboarding.demo.nextExam", { subject: maths })}
             </Text>
@@ -863,7 +863,7 @@ const styles = StyleSheet.create({
   },
   gridCell: {
     width: "23%",
-    aspectRatio: 1,
+    height: 56,
     borderRadius: Radius.control,
     borderCurve: "continuous",
     alignItems: "center",

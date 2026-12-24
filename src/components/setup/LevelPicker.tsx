@@ -86,7 +86,8 @@ export const LevelPicker = ({
     <>
       <View style={styles.status}>
         <Text
-          style={[Type.subhead, styles.flex, { color: colors.textSecondary }]}
+          android_hyphenationFrequency="normal"
+          style={[Type.subhead, styles.title, { color: colors.textSecondary }]}
         >
           {title}
         </Text>
@@ -145,13 +146,15 @@ export const LevelPicker = ({
 const styles = StyleSheet.create({
   status: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
-    gap: 12,
+    columnGap: 12,
+    rowGap: 6,
     paddingHorizontal: 4,
     marginBottom: -12,
   },
-  flex: {
-    flex: 1,
+  title: {
+    flexGrow: 1,
   },
   issues: {
     gap: 8,

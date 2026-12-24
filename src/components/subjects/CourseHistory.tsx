@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   mark: {
-    height: 16,
+    minHeight: 16,
     alignItems: "center",
     justifyContent: "center",
   },

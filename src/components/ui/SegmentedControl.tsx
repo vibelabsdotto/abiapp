@@ -72,6 +72,8 @@ export function SegmentedControl<T extends string | number>({
             <Text
               maxFontSizeMultiplier={FontScale.chip}
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
               style={[
                 Type.footnote,
                 styles.label,
@@ -102,7 +104,7 @@ const styles = StyleSheet.create({
     minHeight: 34,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 8,
+    paddingHorizontal: 4,
     borderRadius: Radius.control - 3,
     borderCurve: "continuous",
   },
