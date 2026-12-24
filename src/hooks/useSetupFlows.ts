@@ -21,7 +21,12 @@ import type {
 import { t } from "@locales/index";
 import type { SubjectRecord } from "@services/database";
 import { subjectsWithData, useCourseStore } from "@stores/courseStore";
-import { componentNeedsSubject, tryDomain } from "@stores/domainAccess";
+import {
+  componentNeedsSubject,
+  tryDomain,
+  usableExamSlots,
+} from "@stores/domainAccess";
+import { useExamStore } from "@stores/examStore";
 import { useProfileStore } from "@stores/profileStore";
 import {
   assignExamSlots,
@@ -31,6 +36,19 @@ import {
 
 import { useEngineInput } from "./useEvaluation";
 import { useRuleset } from "./useRuleset";
+import { moveExamResults, resultOwners } from "@utils/examResults";
+import {
+  examsDiffer,
+  restoreExams,
+  restoreSubjects,
+  sameMembers,
+  subjectsDiffer,
+  type CustomSubjectDraft,
+  type ExamAssignment,
+  type ExamsChoice,
+  type SubjectsChoice,
+  type TypedSubject,
+} from "@utils/keptDrafts";
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -140,13 +158,25 @@ function draftSubjectGaps(
   return (result.value?.issues ?? []).filter(isSubjectGap);
 }
 
-/** Subject has grades, an official result or a goal. */
+/** Subject that owns the exam result of each slot in the saved setup. */
+function useResultOwners() {
+  const subjects = useCourseStore((state) => state.subjects);
+  const profile = useProfileStore((state) => state.profile);
+  return useMemo(
+    () => resultOwners(subjects, profile && usableExamSlots(profile)),
+    [profile, subjects],
+  );
+}
+
+/** Subject has grades, an official result, a goal or an exam result. */
 export function useSubjectsWithData(): Set<string> {
   const courses = useCourseStore((state) => state.courses);
   const grades = useCourseStore((state) => state.grades);
+  const results = useExamStore((state) => state.results);
+  const owners = useResultOwners();
   return useMemo(
-    () => subjectsWithData({ courses, grades }),
-    [courses, grades],
+    () => subjectsWithData({ courses, grades, results, owners }),
+    [courses, grades, owners, results],
   );
 }
 
@@ -164,17 +194,9 @@ function validateDraft(
 // Subjects
 // ---------------------------------------------------------------------------
 
-export interface CustomSubjectDraft {
-  /** Stable row key: subject id or a temporary key for new subjects. */
-  key: string;
-  /** Saved subject; null until the draft is saved. */
-  subjectId: string | null;
-  name: string;
-  field: SubjectField;
-  selected: boolean;
-  /** Catalog subject of another state (counts as own subject if kept). */
-  orphan: boolean;
-}
+export type { CustomSubjectDraft, TypedSubject };
+
+const EMPTY_TYPED: TypedSubject = { name: "", field: null };
 
 export interface SubjectsSaveResult {
   saved: boolean;
@@ -233,16 +255,44 @@ const initialSubjectsDraft = (
   };
 };
 
-export function useSubjectsDraft(options?: { preselect?: readonly string[] }) {
+export function useSubjectsDraft(options?: {
+  preselect?: readonly string[];
+  /** Unsaved choice of an earlier visit. */
+  kept?: SubjectsChoice;
+}) {
   const { ruleset } = useRuleset();
   const subjects = useCourseStore((state) => state.subjects);
   const withData = useSubjectsWithData();
   const [initial] = useState(() =>
     initialSubjectsDraft(subjects, ruleset, options?.preselect ?? []),
   );
+  const [start] = useState(() =>
+    restoreSubjects(options?.kept, initial, catalogIndex(ruleset)),
+  );
   const [savedCount] = useState(subjects.length);
-  const [keys, setKeys] = useState<string[]>(initial.keys);
-  const [custom, setCustom] = useState<CustomSubjectDraft[]>(initial.custom);
+  const [keys, setKeys] = useState<string[]>(start.keys);
+  const [custom, setCustom] = useState<CustomSubjectDraft[]>(start.custom);
+
+  /** Own subject in the form that was not added yet. */
+  const [typed, setTyped] = useState<TypedSubject>(start.typed);
+  const typedName = typed.name.trim();
+  /** Complete: saving takes it along, so it is never lost. */
+  const pending = useMemo<CustomSubjectDraft[]>(
+    () =>
+      typedName && typed.field
+        ? [
+            {
+              key: "new:typed",
+              subjectId: null,
+              name: typedName,
+              field: typed.field,
+              selected: true,
+              orphan: false,
+            },
+          ]
+        : [],
+    [typed.field, typedName],
+  );
 
   const toggleKey = useCallback((key: string) => {
     setKeys((current) =>
@@ -274,6 +324,7 @@ export function useSubjectsDraft(options?: { preselect?: readonly string[] }) {
         orphan: false,
       },
     ]);
+    setTyped(EMPTY_TYPED);
   }, []);
 
   const removeCustom = useCallback((key: string) => {
@@ -281,13 +332,16 @@ export function useSubjectsDraft(options?: { preselect?: readonly string[] }) {
   }, []);
 
   const selectedCount =
-    keys.length + custom.filter((item) => item.selected).length;
+    keys.length +
+    custom.filter((item) => item.selected).length +
+    pending.length;
   const minimum = ruleset ? minimumSubjects(ruleset) : 1;
   const input = useEngineInput();
   /** Mandatory Block I subjects the current choice still lacks. */
   const gaps = useMemo(
-    () => draftSubjectGaps(input, ruleset, keys, custom, subjects),
-    [input, ruleset, keys, custom, subjects],
+    () =>
+      draftSubjectGaps(input, ruleset, keys, [...custom, ...pending], subjects),
+    [input, ruleset, keys, custom, pending, subjects],
   );
 
   const dirty = useMemo(() => {
@@ -297,8 +351,16 @@ export function useSubjectsDraft(options?: { preselect?: readonly string[] }) {
     const sameCustom =
       custom.length === initial.custom.length &&
       custom.every((item) => item.subjectId !== null && item.selected);
-    return !(sameKeys && sameCustom);
-  }, [custom, initial, keys]);
+    return !(sameKeys && sameCustom) || typedName.length > 0;
+  }, [custom, initial, keys, typedName]);
+
+  /** The choice while it differs from the saved subjects. */
+  const preselect = options?.preselect;
+  const unsaved = useMemo<SubjectsChoice | undefined>(() => {
+    const choice = { keys, custom, typed };
+    const saved = initialSubjectsDraft(subjects, ruleset, preselect ?? []);
+    return subjectsDiffer(choice, saved) ? choice : undefined;
+  }, [custom, keys, preselect, ruleset, subjects, typed]);
 
   /** Subjects that would be removed although they hold entries. */
   const removalsWithData = useMemo(() => {
@@ -325,24 +387,38 @@ export function useSubjectsDraft(options?: { preselect?: readonly string[] }) {
       (a, b) => (known.get(a) ?? 0) - (known.get(b) ?? 0),
     );
     const issues = await syncCatalogSubjects(ordered);
-    for (const item of custom) {
-      if (item.subjectId === null && item.selected) {
-        await useCourseStore.getState().addSubject({
-          catalogKey: null,
-          name: item.name,
-          field: item.field,
-          tags: tagsForCustomField(item.field),
-          level: "basic",
-        });
+    for (const item of [...custom, ...pending]) {
+      if (item.subjectId !== null || !item.selected) continue;
+      const { id } = await useCourseStore.getState().addSubject({
+        catalogKey: null,
+        name: item.name,
+        field: item.field,
+        tags: tagsForCustomField(item.field),
+        level: "basic",
+      });
+      // The page stays on the stack: saving it again must find the subject,
+      // not delete it (with its level and results) and add a new one.
+      const saved = { ...item, key: id, subjectId: id };
+      if (pending.includes(item)) {
+        setCustom((current) => [...current, saved]);
+        setTyped(EMPTY_TYPED);
+      } else {
+        setCustom((current) =>
+          current.map((other) => (other.key === item.key ? saved : other)),
+        );
       }
     }
     return { saved: true, issues };
-  }, [custom, keys, ruleset, withData]);
+  }, [custom, keys, pending, ruleset, withData]);
 
   return {
     ruleset,
     keys,
     custom,
+    typed,
+    setTyped,
+    /** Name typed, Aufgabenfeld still missing. */
+    fieldMissing: typedName.length > 0 && typed.field === null,
     toggleKey,
     toggleCustom,
     addCustom,
@@ -351,10 +427,12 @@ export function useSubjectsDraft(options?: { preselect?: readonly string[] }) {
     minimum,
     // A saved choice below today's minimum may still grow (settings).
     canSave:
-      selectedCount >= minimum ||
-      (savedCount > 0 && selectedCount >= savedCount),
+      (typedName.length === 0 || typed.field !== null) &&
+      (selectedCount >= minimum ||
+        (savedCount > 0 && selectedCount >= savedCount)),
     gaps,
     dirty,
+    unsaved,
     removalsWithData,
     withData,
     save,
@@ -368,9 +446,12 @@ export function useSubjectsDraft(options?: { preselect?: readonly string[] }) {
 export function subjectsNote(
   draft: Pick<
     ReturnType<typeof useSubjectsDraft>,
-    "canSave" | "selectedCount" | "minimum" | "gaps"
+    "canSave" | "selectedCount" | "minimum" | "gaps" | "fieldMissing" | "typed"
   >,
 ): string {
+  if (draft.fieldMissing) {
+    return t("setup.subjects.fieldMissing", { name: draft.typed.name.trim() });
+  }
   if (!draft.canSave) {
     return t("setup.subjects.minHint", {
       count: draft.selectedCount,
@@ -391,16 +472,22 @@ export function subjectsNote(
 // Elevated level
 // ---------------------------------------------------------------------------
 
-export function useLevelsDraft() {
+const elevatedIdsOf = (subjects: readonly SubjectRecord[]) =>
+  subjects
+    .filter((subject) => subject.level === "elevated")
+    .map((subject) => subject.id);
+
+/** `kept`: unsaved choice of an earlier visit. */
+export function useLevelsDraft(kept?: readonly string[]) {
   const { ruleset } = useRuleset();
   const subjects = useCourseStore((state) => state.subjects);
   const input = useEngineInput();
-  const [initial] = useState(() =>
-    subjects
-      .filter((subject) => subject.level === "elevated")
-      .map((subject) => subject.id),
+  const [initial] = useState(() => elevatedIdsOf(subjects));
+  const [elevatedIds, setElevatedIds] = useState<string[]>(
+    () =>
+      kept?.filter((id) => subjects.some((subject) => subject.id === id)) ??
+      initial,
   );
-  const [elevatedIds, setElevatedIds] = useState<string[]>(initial);
 
   const toggle = useCallback((id: string) => {
     setElevatedIds((current) =>
@@ -434,6 +521,14 @@ export function useLevelsDraft() {
   const dirty =
     count !== initial.length || elevatedIds.some((id) => !initial.includes(id));
 
+  const unsaved = useMemo(
+    () =>
+      sameMembers(elevatedIds, elevatedIdsOf(subjects))
+        ? undefined
+        : elevatedIds,
+    [elevatedIds, subjects],
+  );
+
   const save = useCallback(
     () => setElevatedSubjects(elevatedIds),
     [elevatedIds],
@@ -451,6 +546,7 @@ export function useLevelsDraft() {
     countValid,
     canSave: countValid && !issues.some((issue) => issue.severity === "error"),
     dirty,
+    unsaved,
     save,
   };
 }
@@ -459,15 +555,16 @@ export function useLevelsDraft() {
 // Exam subjects
 // ---------------------------------------------------------------------------
 
-export type ExamAssignment = Partial<Record<ExamSlot, string | null>>;
+export type { ExamAssignment };
 
-export function useExamsDraft() {
+/** `kept`: unsaved choice of an earlier visit. */
+export function useExamsDraft(kept?: ExamsChoice) {
   const { ruleset } = useRuleset();
   const profile = useProfileStore((state) => state.profile);
   const subjects = useCourseStore((state) => state.subjects);
   const input = useEngineInput();
 
-  const [initial] = useState(() => {
+  const saved = useMemo(() => {
     const assignment: ExamAssignment = {};
     for (const subject of subjects) {
       if (subject.examSlot) assignment[subject.examSlot] = subject.id;
@@ -475,10 +572,18 @@ export function useExamsDraft() {
     const variantId =
       profile?.examVariantId ?? ruleset?.examVariants[0]?.id ?? null;
     return { assignment, variantId };
-  });
-  const [variantId, setVariantId] = useState<string | null>(initial.variantId);
+  }, [profile, ruleset, subjects]);
+  const [initial] = useState(saved);
+  const [restored] = useState(() =>
+    restoreExams(kept, elevatedIdsOf(subjects)),
+  );
+  const results = useExamStore((state) => state.results);
+  const owners = useResultOwners();
+  const [variantId, setVariantId] = useState<string | null>(
+    (restored ?? initial).variantId,
+  );
   const [assignment, setAssignment] = useState<ExamAssignment>(
-    initial.assignment,
+    (restored ?? initial).assignment,
   );
 
   const variant =
@@ -547,17 +652,35 @@ export function useExamsDraft() {
 
   const dirty = useMemo(() => {
     if ((variant?.id ?? null) !== initial.variantId) return true;
-    const slots = new Set([
-      ...Object.keys(effective),
-      ...Object.keys(initial.assignment),
-    ]) as Set<ExamSlot>;
-    for (const slot of slots) {
+    // Slots the variant does not have are no change by the student.
+    for (const { slot } of required) {
       if ((effective[slot] ?? null) !== (initial.assignment[slot] ?? null)) {
         return true;
       }
     }
     return false;
-  }, [effective, initial, variant]);
+  }, [effective, initial, required, variant]);
+
+  const chosenVariant = variant?.id ?? null;
+  const unsaved = useMemo<ExamsChoice | undefined>(() => {
+    const choice = { variantId: chosenVariant, assignment: effective };
+    return examsDiffer(choice, saved)
+      ? { ...choice, elevatedIds: elevatedIdsOf(subjects) }
+      : undefined;
+  }, [chosenVariant, effective, saved, subjects]);
+
+  /** Exams (subject, else component) whose result would be deleted. */
+  const lostResults = useMemo(() => {
+    const { lost } = moveExamResults(results, owners, effective);
+    return lost.map((result) => {
+      const subject = subjects.find((item) => item.id === owners[result.slot]);
+      if (subject) return subject.name;
+      const component = ruleset?.examVariants
+        .find((item) => item.id === initial.variantId)
+        ?.components.find((item) => item.slot === result.slot);
+      return component?.label ?? result.slot;
+    });
+  }, [effective, initial, owners, results, ruleset, subjects]);
 
   const save = useCallback(
     () => assignExamSlots(effective, variant?.id ?? null),
@@ -579,7 +702,11 @@ export function useExamsDraft() {
     isComplete,
     canSave: !hasErrors,
     canContinue: isComplete && !hasErrors,
+    lostResults,
     dirty,
+    /** The choice came from an earlier visit. */
+    restored: restored !== null,
+    unsaved,
     save,
   };
 }

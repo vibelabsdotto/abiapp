@@ -32,7 +32,7 @@ export default function SetupLevelsScreen() {
     setSaving(true);
     try {
       await draft.save();
-      showSuccess(title);
+      showSuccess(t("setup.saved", { title }));
       closeAfterSave();
     } catch (error) {
       showError(t("setup.saveFailed"), error);

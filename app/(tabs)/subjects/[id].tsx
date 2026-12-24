@@ -3,9 +3,14 @@
 // half-years and the Block I explanation. Header menu: edit, exam share,
 // remove.
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import {
+  Stack,
+  useLocalSearchParams,
+  useNavigation,
+  useRouter,
+} from "expo-router";
 import { BookOpen } from "lucide-react-native";
 
 import { Button } from "@components/common/Button";
@@ -33,10 +38,9 @@ import type { GradeKind } from "@domain/model";
 import type { GradeRecord } from "@services/database";
 import { useCourseStore } from "@stores/courseStore";
 import { useThemeStore } from "@stores/themeStore";
+import { examWeightChoices } from "@constants/examWeight";
 import { toolbarIcon, useToolbarTint } from "@constants/toolbarIcons";
 import { Radius, Type } from "@constants/typography";
-
-const EXAM_WEIGHT_PRESETS = [25, 33, 50, 67, 75];
 
 export default function SubjectDetailScreen() {
   const router = useRouter();
@@ -61,6 +65,15 @@ export default function SubjectDetailScreen() {
       : storedHalfYear,
   );
   const prognosis = usePrognosis(params.id, halfYear);
+
+  // Removed here or in the editor above: this page goes back to the list.
+  const navigation = useNavigation();
+  const existed = useRef(false);
+  const exists = subject !== null && subject !== undefined;
+  useEffect(() => {
+    if (exists) existed.current = true;
+    else if (existed.current && navigation.canGoBack()) navigation.goBack();
+  }, [exists, navigation]);
 
   if (!subject) {
     return (
@@ -117,9 +130,7 @@ export default function SubjectDetailScreen() {
       params: { subjectId: subject.id },
     });
 
-  const presets = EXAM_WEIGHT_PRESETS.includes(subject.examWeightPercent)
-    ? EXAM_WEIGHT_PRESETS
-    : [...EXAM_WEIGHT_PRESETS, subject.examWeightPercent].sort((a, b) => a - b);
+  const presets = examWeightChoices(subject.examWeightPercent);
 
   return (
     <>
@@ -163,7 +174,7 @@ export default function SubjectDetailScreen() {
             <Stack.Toolbar.MenuAction
               icon={toolbarIcon("trash")}
               destructive
-              onPress={() => confirmRemoveSubject(subject, () => router.back())}
+              onPress={() => confirmRemoveSubject(subject)}
             >
               {t("subjects.menu.remove")}
             </Stack.Toolbar.MenuAction>

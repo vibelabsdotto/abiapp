@@ -3,10 +3,9 @@
 
 import React, { useState } from "react";
 import { Platform } from "react-native";
-import { useRouter } from "expo-router";
 
 import { shuffledSources } from "@components/onboarding/sources";
-import { useStepProgress } from "@components/onboarding/steps";
+import { useOnboardingStep } from "@components/onboarding/steps";
 import { OnboardingStep } from "@components/setup";
 import { ListRow, Section } from "@components/ui";
 import { useTranslation } from "@locales/index";
@@ -19,9 +18,8 @@ import {
 let answered = false;
 
 export default function OnboardingSourceScreen() {
-  const router = useRouter();
   const { t } = useTranslation();
-  const progress = useStepProgress({ kind: "setup", step: "source" });
+  const { progress, go } = useOnboardingStep("source");
   // Shuffled once per visit, so no answer profits from its position.
   const [sources] = useState(() => shuffledSources());
   const [chosen, setChosen] = useState<AcquisitionSource | null>(null);
@@ -40,14 +38,13 @@ export default function OnboardingSourceScreen() {
       answered = true;
       trackAcquisitionSource(source);
     }
-    router.push("/(onboarding)/done");
+    go("done");
   };
 
   return (
     <OnboardingStep
       title={t("onboarding.source.title")}
       {...progress}
-      intro={t("onboarding.source.intro")}
       secondary={{
         title: t("onboarding.skip"),
         onPress: () => finish("skipped"),

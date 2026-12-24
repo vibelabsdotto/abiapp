@@ -19,6 +19,7 @@ import {
 import { validateSetup } from "@domain/index";
 import type { CourseLevel, RulesetSummary } from "@domain/model";
 import { useEngineInput } from "@hooks/useEvaluation";
+import { useExamSlotOf } from "@hooks/useRuleset";
 import { useTranslation } from "@locales/index";
 import type { SubjectRecord } from "@services/database";
 import { useCourseStore } from "@stores/courseStore";
@@ -51,6 +52,7 @@ export const EditSubjectView = ({
 }) => {
   const router = useRouter();
   const { t } = useTranslation();
+  const examSlot = useExamSlotOf()(subject);
   const colors = useThemeStore((state) => state.colors);
   const isDark = useThemeStore((state) => state.isDark);
   const courses = useCourseStore((state) => state.courses);
@@ -307,7 +309,7 @@ export const EditSubjectView = ({
         <Section>
           <FormRow
             label={t("subjects.subjectEditor.exam")}
-            detail={subject.examSlot ?? t("subjects.subjectEditor.examNone")}
+            detail={examSlot ?? t("subjects.subjectEditor.examNone")}
           />
           <ListRow
             title={t("subjects.subjectEditor.examChange")}
@@ -322,8 +324,9 @@ export const EditSubjectView = ({
             destructive
             onPress={() =>
               confirmRemoveSubject(subject, () => {
+                // The detail page below leaves by itself.
                 allowClose();
-                router.dismissTo("/subjects");
+                router.back();
               })
             }
           />

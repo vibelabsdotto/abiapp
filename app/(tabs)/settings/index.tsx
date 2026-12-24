@@ -13,12 +13,13 @@ import {
   Banknote,
   BookOpenText,
   Calendar,
-  ChevronsUpDown,
+  ChartPie,
   CodeXml,
   Download,
   FileText,
   GraduationCap,
   Hand,
+  History,
   Info,
   Languages,
   Lightbulb,
@@ -46,6 +47,7 @@ import { AccentPicker } from "@components/settings/AccentPicker";
 import { SettingsIcon } from "@components/settings/SettingsIcon";
 import type { MenuSymbol } from "@constants/menuIcons";
 import {
+  ExamWeightRow,
   confirmAsync,
   elevatedPlural,
   importBackupInteractive,
@@ -58,6 +60,7 @@ import {
   Chip,
   IssueBanner,
   ListRow,
+  PickerValue,
   Section,
   formatGrade,
 } from "@components/ui";
@@ -70,7 +73,9 @@ import {
   rulesetVersionLabel,
   useRuleset,
 } from "@hooks/useRuleset";
+import { usePastProgress } from "@hooks/usePastResults";
 import { useProfileDraft } from "@hooks/useSetupDraft";
+import { setupFix } from "@components/overview/data";
 import { useTranslation } from "@locales/index";
 import { deleteAllData, exportBackup } from "@services/backup/backupService";
 import {
@@ -137,6 +142,7 @@ export default function SettingsScreen() {
   const subjects = useCourseStore((state) => state.subjects);
   const { ruleset } = useRuleset();
   const { issues } = useSetupIssues();
+  const past = usePastProgress();
 
   const states = useMemo(() => listStates(), []);
   const stateName =
@@ -149,7 +155,9 @@ export default function SettingsScreen() {
     ruleset,
     profile?.examVariantId,
   )?.components.filter(componentNeedsSubject);
-  const examCount = subjects.filter((subject) => subject.examSlot).length;
+  const examCount = subjects.filter((subject) =>
+    required?.some((component) => component.slot === subject.examSlot),
+  ).length;
   const elevated = subjects.filter((subject) => subject.level === "elevated");
 
   // Setup problems (wrong LK count, exam subjects) link to their flow.
@@ -288,18 +296,6 @@ export default function SettingsScreen() {
     Application.nativeBuildVersion ?? "–"
   })`;
 
-  const pickerValue = (label: string) => (
-    <View style={styles.pickerValue}>
-      <Text
-        style={[styles.valueText, { color: colors.textSecondary }]}
-        numberOfLines={1}
-      >
-        {label}
-      </Text>
-      <ChevronsUpDown size={16} color={colors.textSecondary} />
-    </View>
-  );
-
   const elevatedTitle = elevatedPlural(ruleset, locale);
 
   return (
@@ -309,7 +305,8 @@ export default function SettingsScreen() {
           <ListRow
             title={t("settings.state")}
             value={stateName}
-            valueMaxWidth="62%"
+            // Long names wrap at their hyphen, "Bundesland" stays whole.
+            valueMaxWidth="48%"
             leading={<SettingsIcon icon={MapIcon} />}
             chevron
             onPress={openProfile}
@@ -373,19 +370,26 @@ export default function SettingsScreen() {
             chevron
             onPress={() => open("/setup/exams")}
           />
+          {past.total > 0 ? (
+            <ListRow
+              title={t("setup.past.title")}
+              value={t("settings.examsCount", {
+                count: past.filled,
+                total: past.total,
+              })}
+              leading={<SettingsIcon icon={History} />}
+              chevron
+              onPress={() => open("/setup/history")}
+            />
+          ) : null}
+          <ExamWeightRow leading={<SettingsIcon icon={ChartPie} />} />
         </Section>
       ) : null}
       {setupIssue ? (
         <IssueBanner
           severity={setupIssue.severity}
           message={setupIssue.message}
-          onPress={() =>
-            open(
-              setupIssue.code.startsWith("exam.")
-                ? "/setup/exams"
-                : "/setup/levels",
-            )
-          }
+          onPress={() => open(setupFix(setupIssue)?.href ?? "/setup/levels")}
         />
       ) : null}
 
@@ -422,7 +426,7 @@ export default function SettingsScreen() {
               title={t("settings.theme")}
               accessibilityLabel={`${t("settings.theme")}, ${t(THEME_LABEL_KEYS[themeMode])}`}
               leading={<SettingsIcon icon={SunMoon} />}
-              trailing={pickerValue(t(THEME_LABEL_KEYS[themeMode]))}
+              trailing={<PickerValue label={t(THEME_LABEL_KEYS[themeMode])} />}
             />
           }
         />
@@ -439,7 +443,9 @@ export default function SettingsScreen() {
               title={t("settings.language")}
               accessibilityLabel={`${t("settings.language")}, ${t(LANGUAGE_LABEL_KEYS[languageMode])}`}
               leading={<SettingsIcon icon={Languages} />}
-              trailing={pickerValue(t(LANGUAGE_LABEL_KEYS[languageMode]))}
+              trailing={
+                <PickerValue label={t(LANGUAGE_LABEL_KEYS[languageMode])} />
+              }
             />
           }
         />
@@ -537,7 +543,7 @@ export default function SettingsScreen() {
               <ListRow
                 title={t("settings.seedDemo")}
                 leading={<SettingsIcon icon={WandSparkles} />}
-                trailing={pickerValue(profile?.state ?? "SN")}
+                trailing={<PickerValue label={profile?.state ?? "SN"} />}
               />
             }
           />
@@ -590,16 +596,6 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   content: {
     paddingBottom: 32,
-  },
-  pickerValue: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    maxWidth: "55%",
-  },
-  valueText: {
-    fontSize: 17,
-    flexShrink: 1,
   },
   footer: {
     gap: 4,

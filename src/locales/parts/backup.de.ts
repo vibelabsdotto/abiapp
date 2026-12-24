@@ -42,7 +42,8 @@ export const backupDE = {
     conflictTitle: "Welcher Stand soll gelten?",
     conflictMessage:
       "Seit dem letzten Abgleich wurde hier und in {{cloud}} etwas geändert.\n\n{{local}}\n\n{{remote}}\n\nDas Gerät, dessen Stand ersetzt wird, behält ihn als Sicherheitskopie.",
-    conflictSide: "{{label}}\n{{date}} · {{subjects}} Fächer, {{grades}} Noten",
+    conflictSide:
+      "{{label}}\n{{date}} · Fächer: {{subjects}}, Noten: {{grades}}",
     conflictRemoteLabel: "{{cloud}}, von {{device}}",
     keepLocal: "{{device}} behalten",
     takeRemote: "Stand aus {{cloud}} übernehmen",
@@ -69,7 +70,7 @@ export const backupDE = {
     offer: {
       title: "Backup in deiner {{cloud}} gefunden",
       saved: "Gesichert {{date}} von {{device}}",
-      contents: "{{profile}} · {{subjects}} Fächer, {{grades}} Noten",
+      contents: "{{profile}} · Fächer: {{subjects}}, Noten: {{grades}}",
       restore: "Wiederherstellen",
       decline: "Neu einrichten",
       done: "Backup wiederhergestellt",

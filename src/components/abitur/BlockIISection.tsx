@@ -140,7 +140,11 @@ export const BlockIISection = ({
         />
       ) : null}
 
-      <Section info={t("abitur.blockII.footer")} separatorInset={64}>
+      <Section
+        infoTopic={t("abitur.blockII.footerTopic")}
+        info={t("abitur.blockII.footer")}
+        separatorInset={64}
+      >
         {blockII.components.map((component) => (
           <ExamRow
             key={component.slot}

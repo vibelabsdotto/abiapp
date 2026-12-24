@@ -31,6 +31,8 @@ export interface PlanInput {
   count: number;
   /** Highest count already handled (persisted); null = never initialised. */
   highestCount: number | null;
+  /** Entries from the onboarding; milestones count from here. */
+  baseline: number;
   promptedThisSession: boolean;
   activeDays: number;
   clippingDismissed: boolean;
@@ -49,13 +51,14 @@ export interface PlanInput {
  */
 export const planPrompt = (input: PlanInput): EngagementPrompt | null => {
   const { previousCount, count, highestCount } = input;
+  const entry = count - input.baseline;
   if (previousCount === null || highestCount === null) return null;
   if (count !== previousCount + 1 || count <= highestCount) return null;
-  if (input.promptedThisSession) return null;
+  if (input.promptedThisSession || entry <= 0) return null;
 
-  if (count === RATING_ENTRY) return input.ratingRequested ? null : "rating";
-  if (count === RECOMMEND_ENTRY) return "recommend";
-  if (count % MILESTONE_INTERVAL === 0) {
+  if (entry === RATING_ENTRY) return input.ratingRequested ? null : "rating";
+  if (entry === RECOMMEND_ENTRY) return "recommend";
+  if (entry % MILESTONE_INTERVAL === 0) {
     if (
       input.activeDays >= CLIPPING_MIN_ACTIVE_DAYS &&
       !input.clippingDismissed &&

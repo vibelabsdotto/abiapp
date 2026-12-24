@@ -19,6 +19,7 @@ export const overviewDE = {
       setMessage: "Dann siehst du, wie viele Punkte dir noch fehlen.",
       title: "Ziel {{grade}}",
       titleMissing: "Ziel {{grade}} · noch {{points}} Punkte",
+      titleReachedPredicted: "Ziel {{grade}} laut Prognose erreicht",
       titleReached: "Ziel {{grade}} erreicht",
       titleUnreachable: "Ziel {{grade}} nicht mehr erreichbar",
       needAverage:
@@ -51,6 +52,8 @@ export const overviewDE = {
       allPassedPredicted: "Laut Prognose alle Bedingungen erfüllt",
       count: "{{passed}} von {{total}} Bedingungen erfüllt",
       addSubject: "Fach hinzufügen",
+      changeExams: "Prüfungsfächer ändern",
+      changeLevels: "Kursniveaus ändern",
     },
     current: {
       title: "Aktuelles Halbjahr {{name}}",
@@ -58,6 +61,7 @@ export const overviewDE = {
       notTaken: "In {{name}} belegst du keine Fächer.",
     },
     empty: {
+      past: "Bisherige Halbjahre eintragen",
       title: "Noch keine Noten",
       message:
         "Trage deine erste Note ein. AbiApp rechnet daraus deinen Schnitt nach den Regeln von {{state}}.",
@@ -149,6 +153,8 @@ export const overviewDE = {
       extraSlots: "zählt wie {{count}} Kurse",
       assumptions: "Annahmen",
       changed: "Block I jetzt {{points}} Punkte ({{delta}})",
+      nowFailed: "So ist das Abitur nicht bestanden",
+      nowFailedHint: "Mit „Automatisch“ zählt der Kurs wieder wie vorher.",
       unchanged: "Block I bleibt bei {{points}} Punkten",
     },
     cell: {
@@ -177,10 +183,11 @@ export const overviewDE = {
       minPoints: "Bestanden ab {{min}} Punkten",
       variant: "Prüfungsvariante",
       noSubject: "Kein Fach zugeordnet",
-      oral: "mündlich {{points}}",
+      oral: "mündlich\u00a0{{points}}",
       factor: "×{{factor}}",
       prognosis: "Prognose",
       assumptions: "Annahmen",
+      footerTopic: "Wie Prüfungen ohne Ergebnis zählen",
       footer:
         "Ohne Ergebnis rechnet AbiApp mit dem Schnitt deiner Kurse im Prüfungsfach.",
     },
@@ -211,6 +218,9 @@ export const overviewDE = {
     title: "Prüfung",
     main: "Ergebnis",
     oral: "Zusätzliche mündliche Prüfung",
+    oralNeedsMain: "Zählt, sobald oben das Ergebnis eingetragen ist.",
+    partOpen:
+      "Solange ein Teil fehlt, rechnet AbiApp ihn mit denselben Punkten.",
     oralHint:
       "Sie wird nach der Formel deines Bundeslandes mit dem Ergebnis verrechnet.",
     factor: "zählt {{factor}}-fach",
@@ -218,6 +228,7 @@ export const overviewDE = {
     predictedHint:
       "Ohne Eintrag rechnet AbiApp mit {{points}} Punkten aus deinen Kursen (Prognose).",
     preview: "So zählt es",
+    predicted: "Prognose",
     combined: "Kombiniert",
     weighted: "Für Block II",
     blockI: "Block I",
@@ -261,6 +272,7 @@ export const overviewDE = {
     currentTotal: "Du stehst bei {{points}} Punkten.",
     failed:
       "Solange eine Bedingung für Zulassung oder Bestehen nicht erfüllt ist, gibt es keinen Schnitt.",
+    explainTopic: "Was „offen“ heißt",
     explain:
       "Offen sind alle Kurse ohne amtliches Ergebnis und alle Prüfungen ohne Eintrag. Der Wert gilt für jeden davon.",
     remove: "Ziel entfernen",

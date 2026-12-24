@@ -12,6 +12,7 @@ const at = (count: number, overrides: Partial<PlanInput> = {}): PlanInput => ({
   previousCount: count - 1,
   count,
   highestCount: count - 1,
+  baseline: 0,
   promptedThisSession: false,
   activeDays: 2,
   clippingDismissed: false,
@@ -83,6 +84,13 @@ describe("planPrompt baseline", () => {
   it("never repeats a milestone already handled (delete, then re-add)", () => {
     expect(planPrompt(at(3, { highestCount: 3 }))).toBeNull();
     expect(planPrompt(at(10, { highestCount: 12 }))).toBeNull();
+  });
+
+  it("counts from the results typed in during the onboarding", () => {
+    expect(planPrompt(at(23, { baseline: 20 }))).toBe("rating");
+    expect(planPrompt(at(26, { baseline: 20 }))).toBe("recommend");
+    expect(planPrompt(at(20, { baseline: 18 }))).toBeNull();
+    expect(planPrompt(at(20, { baseline: 20 }))).toBeNull();
   });
 
   it("asks at most once per session", () => {

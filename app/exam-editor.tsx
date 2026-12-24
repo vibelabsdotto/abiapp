@@ -128,7 +128,7 @@ export default function ExamEditorScreen() {
     ? t("examEditor.extraTitle")
     : subject
       ? `${slot} · ${subject.name}`
-      : (component?.label ?? slot ?? t("examEditor.title"));
+      : (slot ?? component?.label ?? t("examEditor.title"));
 
   const close = closeAfterSave;
 
@@ -258,6 +258,93 @@ export default function ExamEditorScreen() {
           })
         : null;
 
+  const headCard = (
+    <View style={[styles.head, { backgroundColor: colors.card }]}>
+      <View style={styles.headTop}>
+        {subject ? (
+          <SubjectAvatar
+            catalogKey={subject.catalogKey}
+            color={subject.color}
+            name={subject.name}
+            tags={subject.tags}
+            size={44}
+          />
+        ) : null}
+        <View style={styles.headText}>
+          <Text style={[Type.title3, { color: colors.text }]}>
+            {subject?.name ?? extraInfo?.label ?? kindLabel ?? title}
+          </Text>
+          <Text style={[Type.subhead, { color: colors.textSecondary }]}>
+            {[
+              slot && subject ? `${slot} · ${kindLabel ?? ""}` : slot,
+              extraInfo && !slot ? extraInfo.description : null,
+              factor !== null && slot
+                ? t("examEditor.factor", { factor })
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </Text>
+        </View>
+      </View>
+      {preview ? (
+        <>
+          <View
+            style={[styles.divider, { backgroundColor: colors.separator }]}
+          />
+          <View
+            accessible
+            accessibilityLabel={t("examEditor.preview")}
+            style={[styles.strip, stackedStats && styles.stripStacked]}
+          >
+            {previewComponent ? (
+              <>
+                <PreviewStat
+                  label={
+                    main === null || (twoPart && oralValue === null)
+                      ? t("examEditor.predicted")
+                      : oralValue !== null
+                        ? t("examEditor.combined")
+                        : t("examEditor.main")
+                  }
+                  value={
+                    combined === null
+                      ? "–"
+                      : Number.isInteger(combined)
+                        ? String(combined)
+                        : formatDecimal(combined, 2, locale)
+                  }
+                />
+                <PreviewStat
+                  label={t("examEditor.weighted")}
+                  value={String(previewComponent.weighted ?? "–")}
+                  detail={t("examEditor.blockIIValue", {
+                    points: preview.blockII.points ?? "–",
+                  })}
+                />
+              </>
+            ) : (
+              <PreviewStat
+                label={t("examEditor.blockI")}
+                value={String(preview.blockI.points ?? "–")}
+              />
+            )}
+            <PreviewStat
+              label={t("examEditor.total")}
+              value={String(preview.total.points ?? "–")}
+              detail={[
+                gradeText,
+                totalDelta !== 0 ? formatDelta(totalDelta) : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            />
+          </View>
+        </>
+      ) : null}
+    </View>
+  );
+
   return (
     <>
       {header}
@@ -272,92 +359,14 @@ export default function ExamEditorScreen() {
             { paddingTop: (Platform.OS === "ios" ? headerHeight : 0) + 12 },
           ]}
         >
-          <View style={[styles.head, { backgroundColor: colors.card }]}>
-            <View style={styles.headTop}>
-              {subject ? (
-                <SubjectAvatar
-                  catalogKey={subject.catalogKey}
-                  color={subject.color}
-                  name={subject.name}
-                  tags={subject.tags}
-                  size={44}
-                />
-              ) : null}
-              <View style={styles.headText}>
-                <Text style={[Type.title3, { color: colors.text }]}>
-                  {subject?.name ?? extraInfo?.label ?? kindLabel ?? title}
-                </Text>
-                <Text style={[Type.subhead, { color: colors.textSecondary }]}>
-                  {[
-                    slot && subject ? `${slot} · ${kindLabel ?? ""}` : slot,
-                    extraInfo && !slot ? extraInfo.description : null,
-                    factor !== null && slot
-                      ? t("examEditor.factor", { factor })
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </Text>
-              </View>
-            </View>
-            {preview ? (
-              <>
-                <View
-                  style={[
-                    styles.divider,
-                    { backgroundColor: colors.separator },
-                  ]}
-                />
-                <View
-                  accessible
-                  accessibilityLabel={t("examEditor.preview")}
-                  style={[styles.strip, stackedStats && styles.stripStacked]}
-                >
-                  {previewComponent ? (
-                    <>
-                      <PreviewStat
-                        label={t("examEditor.combined")}
-                        value={
-                          combined === null
-                            ? "–"
-                            : Number.isInteger(combined)
-                              ? String(combined)
-                              : formatDecimal(combined, 2, locale)
-                        }
-                      />
-                      <PreviewStat
-                        label={t("examEditor.weighted")}
-                        value={String(previewComponent.weighted ?? "–")}
-                        detail={t("examEditor.blockIIValue", {
-                          points: preview.blockII.points ?? "–",
-                        })}
-                      />
-                    </>
-                  ) : (
-                    <PreviewStat
-                      label={t("examEditor.blockI")}
-                      value={String(preview.blockI.points ?? "–")}
-                    />
-                  )}
-                  <PreviewStat
-                    label={t("examEditor.total")}
-                    value={String(preview.total.points ?? "–")}
-                    detail={[
-                      gradeText,
-                      totalDelta !== 0 ? formatDelta(totalDelta) : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  />
-                </View>
-              </>
-            ) : null}
-          </View>
+          {stackedStats ? null : headCard}
         </View>
         <ScrollView
           contentInsetAdjustmentBehavior="never"
           contentContainerStyle={[styles.content, readableContent]}
         >
+          {/* Large text: the card would fill the screen, so it scrolls. */}
+          {stackedStats ? headCard : null}
           <Section
             title={mainLabel}
             footer={
@@ -376,7 +385,15 @@ export default function ExamEditorScreen() {
           </Section>
 
           {twoPart ? (
-            <Section title={oralLabel} variant="plain">
+            <Section
+              title={oralLabel}
+              footer={
+                (main === null) !== (oral === null)
+                  ? t("examEditor.partOpen")
+                  : undefined
+              }
+              variant="plain"
+            >
               <PointsPicker value={oral} onChange={setOral} />
             </Section>
           ) : null}
@@ -404,6 +421,11 @@ export default function ExamEditorScreen() {
                 />
               </View>
               {oralOn ? <PointsPicker value={oral} onChange={setOral} /> : null}
+              {main === null && oralValue !== null ? (
+                <Text style={[Type.footnote, { color: colors.textSecondary }]}>
+                  {t("examEditor.oralNeedsMain")}
+                </Text>
+              ) : null}
             </View>
           ) : null}
 

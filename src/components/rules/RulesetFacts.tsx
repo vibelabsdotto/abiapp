@@ -65,7 +65,12 @@ export const RulesetFactsCard = ({
         ) : null}
       </View>
       <View style={[styles.divider, { backgroundColor: colors.separator }]} />
-      <Fact label={t("rules.halfYears")} value={ruleset.halfYears.join(", ")} />
+      <Fact
+        label={t("rules.halfYears")} // "4. Kurshalbjahr" stays on one line.
+        value={ruleset.halfYears
+          .map((label) => label.replace(/ /g, "\u00a0"))
+          .join(", ")}
+      />
       <Fact
         label={t("rules.levels")}
         value={`${ruleset.levelNames.elevated.name} (${ruleset.levelNames.elevated.short}), ${ruleset.levelNames.basic.name} (${ruleset.levelNames.basic.short})`}

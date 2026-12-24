@@ -185,7 +185,7 @@ export function parseBackup(json: string): BackupParseResult {
       errors: [
         {
           code: "backup.json",
-          message: "Die Datei ist kein gültiges JSON.",
+          message: "Die Datei ist beschädigt oder kein AbiApp-Backup.",
         },
       ],
     };

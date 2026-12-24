@@ -12,6 +12,7 @@ import {
 
 import { SegmentedControl, SubjectAvatar } from "@components/ui";
 import { useTranslation } from "@locales/index";
+import { useExamSlotOf, useShortHalfYear } from "@hooks/useRuleset";
 import type { SubjectRecord } from "@services/database";
 import { useThemeStore } from "@stores/themeStore";
 import { Type } from "@constants/typography";
@@ -30,12 +31,13 @@ export const HalfYearPicker = ({
   style,
 }: HalfYearPickerProps) => {
   const { t } = useTranslation();
+  const short = useShortHalfYear();
   if (labels.length < 2) return null;
   return (
     <SegmentedControl
       options={labels.map((label, index) => ({
         value: index,
-        label,
+        label: short(label, index),
         accessibilityLabel: t("ui.halfYear", { name: label }),
       }))}
       value={value}
@@ -92,7 +94,8 @@ export const SubjectHeader = ({
   levelName: string | null;
 }) => {
   const colors = useThemeStore((state) => state.colors);
-  const line = [levelName, subject.examSlot].filter(Boolean).join(" · ");
+  const examSlot = useExamSlotOf()(subject);
+  const line = [levelName, examSlot].filter(Boolean).join(" · ");
   return (
     <View style={styles.header}>
       <SubjectAvatar
@@ -109,7 +112,6 @@ export const SubjectHeader = ({
             styles.headerLine,
             { color: colors.textSecondary },
           ]}
-          numberOfLines={2}
         >
           {line}
         </Text>

@@ -1,8 +1,7 @@
 // ProgressBar - horizontal value bar with optional threshold markers.
-// `animated` slides the fill to a new value (translateX inside the
-// clipping track, so the round end stays round); Reduce Motion jumps.
+// `animated` slides the fill to a new value; Reduce Motion jumps.
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
@@ -109,7 +108,6 @@ const SlidingFill = ({
   color: string;
 }) => {
   const reduceMotion = useReducedMotion();
-  const [width, setWidth] = useState(0);
   const shown = useSharedValue(ratio);
 
   useEffect(() => {
@@ -122,15 +120,13 @@ const SlidingFill = ({
   }, [ratio, reduceMotion, shown]);
 
   const style = useAnimatedStyle(() => ({
-    opacity: width > 0 ? 1 : 0,
-    transform: [{ translateX: -(1 - shown.value) * width }],
+    width: `${shown.value * 100}%`,
   }));
 
   return (
     <Animated.View
-      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       style={[
-        styles.slidingFill,
+        styles.fill,
         { borderRadius: radius, backgroundColor: color },
         style,
       ]}
@@ -139,9 +135,6 @@ const SlidingFill = ({
 };
 
 const styles = StyleSheet.create({
-  slidingFill: {
-    ...StyleSheet.absoluteFill,
-  },
   track: {
     width: "100%",
     overflow: "hidden",

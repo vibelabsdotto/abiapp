@@ -50,6 +50,8 @@ export default function SetupSubjectsScreen() {
             onToggleKey={draft.toggleKey}
             custom={draft.custom}
             onToggleCustom={draft.toggleCustom}
+            typed={draft.typed}
+            onType={draft.setTyped}
             onAddCustom={draft.addCustom}
             onRemoveCustom={draft.removeCustom}
             subjects={subjects}

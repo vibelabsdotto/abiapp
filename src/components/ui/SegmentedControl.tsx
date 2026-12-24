@@ -26,7 +26,8 @@ export interface SegmentedOption<T extends string | number> {
 
 export interface SegmentedControlProps<T extends string | number> {
   options: SegmentedOption<T>[];
-  value: T;
+  /** null: nothing chosen yet. */
+  value: T | null;
   onChange: (value: T) => void;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
@@ -71,6 +72,8 @@ export function SegmentedControl<T extends string | number>({
             <Text
               maxFontSizeMultiplier={FontScale.chip}
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
               style={[
                 Type.footnote,
                 styles.label,
@@ -101,7 +104,7 @@ const styles = StyleSheet.create({
     minHeight: 34,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 8,
+    paddingHorizontal: 4,
     borderRadius: Radius.control - 3,
     borderCurve: "continuous",
   },

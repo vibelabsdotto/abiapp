@@ -27,7 +27,7 @@ import type {
   SubjectRecord,
 } from "@services/database";
 
-import { tryDomain, type DomainResult } from "./domainAccess";
+import { usableExamSlots, tryDomain, type DomainResult } from "./domainAccess";
 
 export interface EngineSources {
   profile: ProfileRecord | null;
@@ -92,6 +92,8 @@ export function buildEngineInput(sources: EngineSources): EngineInput | null {
       targetPoints: course.targetPoints,
     }));
 
+  const usable = usableExamSlots(profile);
+
   const extras: Record<string, number | null> = {};
   for (const extra of sources.extras) extras[extra.id] = extra.points;
 
@@ -105,7 +107,11 @@ export function buildEngineInput(sources: EngineSources): EngineInput | null {
       field: subject.field,
       tags: subject.tags,
       level: subject.level,
-      examSlot: subject.examSlot,
+      // A slot the chosen variant does not have waits for its return.
+      examSlot:
+        subject.examSlot && (!usable || usable.has(subject.examSlot))
+          ? subject.examSlot
+          : null,
       examWeightPercent: subject.examWeightPercent,
     })),
     courses,

@@ -24,6 +24,7 @@ export const subjectsDE = {
       emptyMessage:
         "Lege deine Fächer an. Danach trägst du Noten ein und siehst sofort deine Prognose.",
       notTakenSection: "In {{halfYear}} nicht belegt",
+      legendTopic: "Was die Zeichen bedeuten",
       legend:
         "Blasse Werte zählen nicht in Block I. Gestrichelte Werte sind geschätzt.",
       included: "eingebracht",
@@ -51,11 +52,12 @@ export const subjectsDE = {
     },
     remove: {
       title: "{{name}} entfernen?",
-      message: "Alle Halbjahresergebnisse und Ziele des Fachs werden gelöscht.",
+      message:
+        "Alle Halbjahres- und Prüfungsergebnisse und Ziele des Fachs werden gelöscht.",
       messageGrades: {
-        one: "Die eingetragene Note, alle Halbjahresergebnisse und Ziele des Fachs werden gelöscht.",
+        one: "Die eingetragene Note, alle Halbjahres- und Prüfungsergebnisse und Ziele des Fachs werden gelöscht.",
         other:
-          "Alle {{count}} Noten, Halbjahresergebnisse und Ziele des Fachs werden gelöscht.",
+          "Alle {{count}} Noten, Halbjahres- und Prüfungsergebnisse und Ziele des Fachs werden gelöscht.",
       },
       messageEmpty: "Das Fach hat noch keine Einträge.",
       confirm: "Entfernen",
@@ -189,6 +191,7 @@ export const subjectsDE = {
       },
       date: "Datum",
       weight: "Gewicht",
+      weightTopic: "Wie das Gewicht zählt",
       weightFooterExam:
         "Gewicht 2 zählt unter den Klausuren doppelt, 0,5 halb.",
       weightFooterOther:
@@ -211,6 +214,7 @@ export const subjectsDE = {
       settled:
         "Das Halbjahr ist vorbei. Ohne Eintrag zählt der Schnitt aus deinen Noten: {{value}}, also {{points}}.",
       removeResult: "Ergebnis entfernen",
+      targetTopic: "Was das Halbjahresziel bringt",
       targetFooter:
         "Mit Ziel siehst du im Fach, wie viele Punkte du in der nächsten Klausur brauchst.",
       removeTarget: "Ziel entfernen",
@@ -242,6 +246,7 @@ export const subjectsDE = {
       tagsFooter:
         "Merkmale entscheiden, welche Regeln für das Fach gelten, etwa Belegpflichten für Fremdsprachen.",
       tagsRequired: "Wähle mindestens ein Merkmal.",
+      nameTaken: "„{{name}}“ hast du schon angelegt.",
       suggested:
         "Aufgabenfeld und Merkmale passen zum Namen. Du kannst sie ändern.",
       level: "Niveau",

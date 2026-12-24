@@ -2,7 +2,7 @@
 // changes. These touch several tables at once, so each runs in one
 // transaction and re-reads every affected store afterwards.
 
-import { defaultRulesetFor, getRulesetSummary } from "@domain/index";
+import { defaultRulesetFor, getRulesetSummary, levelNoun } from "@domain/index";
 import type {
   CatalogSubject,
   ExamSlot,
@@ -27,8 +27,13 @@ import {
   track,
   trackProfile,
 } from "@services/analytics/appEvents";
+import { entryCount } from "@services/engagement/engagementPlan";
 
-import { subjectsWithData, useCourseStore } from "./courseStore";
+import {
+  savedResultOwners,
+  subjectsWithData,
+  useCourseStore,
+} from "./courseStore";
 import {
   defaultHalfYearsOf,
   errorMessage,
@@ -37,6 +42,7 @@ import {
 } from "./domainAccess";
 import { currentHalfYearOf, selectEngineInput } from "./engineInput";
 import { useExamStore } from "./examStore";
+import { useOnboardingStory } from "./onboardingStory";
 import { usePreferencesStore } from "./preferencesStore";
 import { useProfileStore } from "./profileStore";
 
@@ -55,6 +61,7 @@ export function resetAllStores(): void {
   useCourseStore.getState().reset();
   useExamStore.getState().reset();
   usePreferencesStore.getState().reset();
+  useOnboardingStory.getState().reset();
 }
 
 /**
@@ -167,7 +174,12 @@ export async function syncCatalogSubjects(
     requireRuleset(profile.rulesetId).catalog.map((entry) => entry.key),
   );
   const courseStore = useCourseStore.getState();
-  const withData = subjectsWithData(courseStore);
+  const withData = subjectsWithData({
+    courses: courseStore.courses,
+    grades: courseStore.grades,
+    results: useExamStore.getState().results,
+    owners: savedResultOwners(),
+  });
   const wanted = new Set(keys);
   const issues: Issue[] = [];
   const toRemove: SubjectRecord[] = [];
@@ -178,7 +190,7 @@ export async function syncCatalogSubjects(
       issues.push({
         code: "setup.subject.keptWithData",
         severity: "warning",
-        message: `${subject.name} bleibt erhalten, weil schon Noten eingetragen sind.`,
+        message: `${subject.name} bleibt erhalten, weil schon Einträge vorhanden sind.`,
         subjectId: subject.id,
       });
     } else {
@@ -187,9 +199,10 @@ export async function syncCatalogSubjects(
   }
   if (toRemove.length > 0) {
     await writeTransaction(async (db) => {
-      for (const subject of toRemove) await deleteSubject(db, subject.id);
+      // Without data: no exam result either.
+      for (const { id } of toRemove) await deleteSubject(db, id, null);
     });
-    await courseStore.refresh();
+    await Promise.all([courseStore.refresh(), useExamStore.getState().load()]);
   }
   await useCourseStore.getState().addCatalogSubjects(keys, options);
   return issues;
@@ -204,17 +217,25 @@ export async function assignExamSlots(
   assignment: Partial<Record<ExamSlot, string | null>>,
   examVariantId?: string | null,
 ): Promise<void> {
+  // The variant decides whose results they are: read it before the change.
+  const owners = savedResultOwners();
   if (examVariantId !== undefined) {
     await useProfileStore.getState().setExamVariant(examVariantId);
   }
-  await useCourseStore.getState().assignExamSlots(assignment);
+  await useCourseStore.getState().assignExamSlots(assignment, owners);
 }
 
 /** Onboarding step "Fertig". */
 export async function completeOnboarding(): Promise<void> {
+  const { subjects, courses, grades } = useCourseStore.getState();
+  // Results of past half-years are part of the setup, not the first entries
+  // the prompts wait for.
+  usePreferencesStore
+    .getState()
+    .setEngagementBaseline(entryCount(grades, courses));
   await useProfileStore.getState().completeOnboarding();
+  useOnboardingStory.getState().reset();
   const profile = useProfileStore.getState().profile;
-  const { subjects } = useCourseStore.getState();
   if (profile) {
     trackProfile(profile);
     track(ANALYTICS_EVENTS.onboardingCompleted, {
@@ -225,6 +246,8 @@ export async function completeOnboarding(): Promise<void> {
       elevated_count: subjects.filter((s) => s.level === "elevated").length,
       exam_slots_set: subjects.filter((s) => s.examSlot !== null).length,
       has_goal: profile.targetTenths !== null,
+      past_result_count: courses.filter((c) => c.officialPoints !== null)
+        .length,
     });
   }
 }
@@ -410,7 +433,7 @@ export async function changeRules(
     issues.push({
       code: "rules.elevated.count",
       severity: "warning",
-      message: `In ${next.label} brauchst du ${min === max ? min : `${min} bis ${max}`} Fächer auf ${next.levelNames.elevated.name}-Niveau, gewählt sind ${elevated.length}.`,
+      message: `In ${next.label} brauchst du ${min === max ? min : `${min} bis ${max}`} ${levelNoun(next.levelNames.elevated, true)}, gewählt sind ${elevated.length}.`,
     });
   }
 

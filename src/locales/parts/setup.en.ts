@@ -56,7 +56,7 @@ export const setupEN = {
     exportFailed: "Export failed",
     importTitle: "Replace your data?",
     importMessage:
-      "Backup from {{date}}\n{{profile}}\n{{subjects}} subjects, {{grades}} grades, {{official}} half-year results, {{exams}} exam results",
+      "Backup from {{date}}\n{{profile}}\nSubjects: {{subjects}}, grades: {{grades}}, half-year results: {{official}}, exam results: {{exams}}",
     importReplace: "Your current data will be replaced completely.",
     importConfirm: "Replace",
     restoreTitle: "Restore backup?",
@@ -96,6 +96,7 @@ export const setupEN = {
     selected: "selected",
     cancel: "Cancel",
     save: "Save",
+    saved: "{{title}} saved",
     saveFailed: "Saving failed",
     profileTitle: "Profile",
     state: "State",
@@ -117,6 +118,21 @@ export const setupEN = {
         "These rules are not fully confirmed yet. Check important results with your school.",
       unavailable:
         "There are no rules for this year in your state yet. Pick another year.",
+    },
+    past: {
+      title: "Past half-years",
+      halfYear: "HY {{index}}",
+      notTaken: "Not taken",
+      empty: "open",
+      clear: "Clear",
+      complete: "All entered",
+    },
+    examWeight: {
+      title: "Class exam share",
+      of: "of the half-year result",
+      menu: "Class exam share for all subjects",
+      value: "{{percent}} %",
+      mixed: "varies",
     },
     rulesChange: {
       confirmTitle: "Entries will be lost",
@@ -143,7 +159,8 @@ export const setupEN = {
       addCustom: "Add your own subject",
       customName: "Subject name",
       customField: "Field",
-      chooseField: "Choose field",
+      chooseField: "Choose",
+      fieldMissing: "Choose the field for “{{name}}”.",
       add: "Add",
       remove: "Remove",
       hasData: "Has entries",
@@ -164,6 +181,7 @@ export const setupEN = {
       need: "You need {{count}}.",
       needRange: "You need {{min}} to {{max}}.",
       count: "{{count}} of {{need}} selected",
+      selected: "{{count}} selected",
       notAllowed: "Not possible as {{short}}",
       emptyTitle: "No subjects yet",
       emptyText: "Pick your subjects first.",
@@ -179,6 +197,12 @@ export const setupEN = {
       },
     },
     exams: {
+      levelsFirst:
+        "Choose your {{levels}} first, then you can assign them here.",
+      lostTitle: "Delete exam result?",
+      lostMessage:
+        "These exams are dropped and their result is deleted: {{subjects}}.",
+      lostConfirm: "Delete and save",
       variant: "Exam variant",
       slots: "Exam subjects",
       open: "Open",

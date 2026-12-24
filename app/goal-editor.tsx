@@ -166,7 +166,11 @@ export default function GoalEditorScreen() {
           onChange={setSelected}
         />
 
-        <InfoNote text={t("goalEditor.explain")} style={styles.footer} />
+        <InfoNote
+          topic={t("goalEditor.explainTopic")}
+          text={t("goalEditor.explain")}
+          style={styles.footer}
+        />
 
         {initial !== null ? (
           <DestructiveAction

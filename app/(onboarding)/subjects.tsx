@@ -1,9 +1,9 @@
 // Onboarding: subjects from the state's catalog plus own subjects.
 
 import React, { useState } from "react";
-import { useRouter } from "expo-router";
 
-import { useStepProgress } from "@components/onboarding/steps";
+import { useKeepDraft, useKeptDraft } from "@components/onboarding/keptDraft";
+import { useOnboardingStep } from "@components/onboarding/steps";
 import {
   OnboardingStep,
   SubjectPicker,
@@ -11,6 +11,7 @@ import {
   showError,
 } from "@components/setup";
 import { subjectsNote, useSubjectsDraft } from "@hooks/useSetupFlows";
+import { useShortHalfYear } from "@hooks/useRuleset";
 import { useTranslation } from "@locales/index";
 import { useCourseStore } from "@stores/courseStore";
 
@@ -18,17 +19,22 @@ import { useCourseStore } from "@stores/courseStore";
 const PRESELECT = ["de", "ma"] as const;
 
 export default function OnboardingSubjectsScreen() {
-  const router = useRouter();
   const { t } = useTranslation();
-  const progress = useStepProgress({ kind: "setup", step: "subjects" });
-  const draft = useSubjectsDraft({ preselect: PRESELECT });
+  const { progress, nextLabel, go } = useOnboardingStep("subjects");
+  const draft = useSubjectsDraft({
+    preselect: PRESELECT,
+    kept: useKeptDraft("subjects"),
+  });
+  useKeepDraft("subjects", draft.unsaved);
   const subjects = useCourseStore((state) => state.subjects);
+  const short = useShortHalfYear();
+  const halfYears = draft.ruleset?.halfYears ?? [];
   const [saving, setSaving] = useState(false);
 
   const next = async () => {
     setSaving(true);
     try {
-      if (await saveSubjectsDraft(draft)) router.push("/(onboarding)/levels");
+      if (await saveSubjectsDraft(draft)) go("levels");
     } catch (error) {
       showError(t("setup.saveFailed"), error);
     } finally {
@@ -40,11 +46,14 @@ export default function OnboardingSubjectsScreen() {
     <OnboardingStep
       title={t("onboarding.subjects.title")}
       {...progress}
-      intro={t("onboarding.subjects.intro")}
+      intro={t("onboarding.subjects.intro", {
+        first: short(halfYears[0] ?? "", 0),
+        last: short(halfYears.at(-1) ?? "", halfYears.length - 1),
+      })}
       keyboardAware
       footerNote={subjectsNote(draft)}
       primary={{
-        title: t("onboarding.next"),
+        title: nextLabel,
         disabled: !draft.canSave,
         loading: saving,
         onPress: () => void next(),
@@ -57,6 +66,8 @@ export default function OnboardingSubjectsScreen() {
           onToggleKey={draft.toggleKey}
           custom={draft.custom}
           onToggleCustom={draft.toggleCustom}
+          typed={draft.typed}
+          onType={draft.setTyped}
           onAddCustom={draft.addCustom}
           onRemoveCustom={draft.removeCustom}
           subjects={subjects}

@@ -8,6 +8,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { NativeMenu, type NativeMenuAction } from "@components/common";
 import { Chip, PointsBadge, formatDecimal } from "@components/ui";
 import type { RulesetSummary } from "@domain/model";
+import { useShortHalfYear } from "@hooks/useRuleset";
 import { useTranslation } from "@locales/index";
 import { useThemeStore } from "@stores/themeStore";
 import { FontScale, Radius, Type } from "@constants/typography";
@@ -26,6 +27,7 @@ interface InclusionMatrixProps {
 export const InclusionMatrix = ({ rows, ruleset }: InclusionMatrixProps) => {
   const colors = useThemeStore((state) => state.colors);
   const { t } = useTranslation();
+  const short = useShortHalfYear();
 
   return (
     <View style={[styles.card, { backgroundColor: colors.card }]}>
@@ -39,10 +41,11 @@ export const InclusionMatrix = ({ rows, ruleset }: InclusionMatrixProps) => {
         >
           {t("abitur.blockI.subject")}
         </Text>
-        {ruleset.halfYears.map((label) => (
+        {ruleset.halfYears.map((label, halfYear) => (
           <Text
             key={label}
             maxFontSizeMultiplier={FontScale.chip}
+            accessibilityLabel={label}
             numberOfLines={1}
             adjustsFontSizeToFit
             style={[
@@ -51,7 +54,7 @@ export const InclusionMatrix = ({ rows, ruleset }: InclusionMatrixProps) => {
               { color: colors.textSecondary },
             ]}
           >
-            {label}
+            {short(label, halfYear)}
           </Text>
         ))}
       </View>
@@ -248,7 +251,13 @@ export const MatrixLegend = () => {
     <View style={styles.legend}>
       <View style={styles.legendItem}>
         <View
-          style={[styles.legendSwatch, { backgroundColor: colors.background }]}
+          style={[
+            styles.legendSwatch,
+            {
+              backgroundColor: colors.background,
+              borderColor: colors.textTertiary,
+            },
+          ]}
         />
         <Text style={[Type.caption1, { color: colors.textSecondary }]}>
           {t("abitur.blockI.legend.included")}
@@ -341,8 +350,10 @@ const styles = StyleSheet.create({
   },
   name: {
     flexDirection: "row",
+    // Small phones: the weight moves below a name that needs the whole line.
+    flexWrap: "wrap",
     alignItems: "center",
-    gap: 6,
+    columnGap: 6,
     paddingRight: 4,
   },
   nameText: {
@@ -407,6 +418,7 @@ const styles = StyleSheet.create({
     width: 18,
     height: 14,
     borderRadius: 4,
+    borderWidth: 1,
   },
   legendPin: {
     width: 10,

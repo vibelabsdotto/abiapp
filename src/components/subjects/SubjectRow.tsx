@@ -15,6 +15,7 @@ import {
   SubjectAvatar,
   type ListRowMenu,
 } from "@components/ui";
+import { useExamSlotOf } from "@hooks/useRuleset";
 import { useTranslation } from "@locales/index";
 import type { SubjectRecord } from "@services/database";
 import { useThemeStore } from "@stores/themeStore";
@@ -48,6 +49,7 @@ export const SubjectRow = ({
 }: SubjectRowProps) => {
   const colors = useThemeStore((state) => state.colors);
   const { t, locale } = useTranslation();
+  const examSlot = useExamSlotOf()(subject);
 
   const cell = cells[selectedHalfYear];
   const value = cell?.value;
@@ -80,7 +82,7 @@ export const SubjectRow = ({
   const label = [
     subject.name,
     subject.level === "elevated" ? elevatedName : null,
-    subject.examSlot,
+    examSlot,
     spokenValue,
     status?.text,
   ]
@@ -132,7 +134,7 @@ export const SubjectRow = ({
         />
       }
       badges={
-        subject.level === "elevated" || subject.examSlot ? (
+        subject.level === "elevated" || examSlot ? (
           <>
             {subject.level === "elevated" ? (
               <Chip
@@ -141,9 +143,7 @@ export const SubjectRow = ({
                 accessibilityLabel={elevatedName}
               />
             ) : null}
-            {subject.examSlot ? (
-              <Chip label={subject.examSlot} tone="outline" />
-            ) : null}
+            {examSlot ? <Chip label={examSlot} tone="outline" /> : null}
           </>
         ) : undefined
       }
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     flexWrap: "wrap",
-    columnGap: 10,
+    columnGap: 6,
     rowGap: 4,
   },
   status: {

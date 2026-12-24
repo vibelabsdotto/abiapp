@@ -4,10 +4,12 @@
 export const onboardingEN = {
   onboarding: {
     next: "Continue",
+    apply: "Apply",
     later: "Decide later",
     skip: "Skip",
     finish: "Open overview",
     step: "Step {{step}} of {{total}}",
+    stepShort: "{{step}}/{{total}}",
     fixIssue: "You can continue once the note in the list is resolved.",
     welcome: {
       claim: "Get the average\nyou want.",
@@ -29,7 +31,7 @@ export const onboardingEN = {
       biology: "Biology",
       history: "History",
       physics: "Physics",
-      halfYear: "Term {{index}}",
+      halfYear: "HY {{index}}",
       counted: "counts",
       notCounted: "doesn't count",
       inclusion: "{{count}} of {{total}} courses count",
@@ -95,63 +97,31 @@ export const onboardingEN = {
         plus: "+1",
         a11y: "Animation, example: in a grid of subjects and terms, {{count}} of {{total}} courses count. One more point in a course that doesn't count leaves the Abitur points at {{before}}. One more point in a course that counts raises them to {{after}}.",
       },
-      examShare: {
-        question:
-          "Take a guess: how much of your Abitur is decided in the exams?",
-        answers: {
-          tenth: "A tenth",
-          quarter: "A quarter",
-          third: "A third",
-          half: "Half",
-        },
-        headline: {
-          right: "Right, a third.",
-          other: "It's a third.",
-        },
-        text: "300 of 900 points come from a few exams. Each one counts at least twice as much as a course term.",
-        courses: "Courses",
-        exams: "Exams",
-        course: "2 course terms",
-        courseMax: "up to 30 each",
-        exam: "1 exam",
-        examMax: "up to 60 or 75",
-        examSubject: "can be an exam subject",
-        a11y: "Animation: a bar of 900 points, a third of it, 300 points, from the exams. Two course terms of 30 points each stack as high as a single exam of 60. Below, subjects get a check for “can be an exam subject”.",
-      },
-      calculatedBefore: {
-        question: "Have you ever worked out your average?",
-        answers: {
-          app: "Yes, with an app",
-          web: "Yes, with a calculator online",
-          self: "Yes, myself or in Excel",
-          never: "Never",
-        },
-        headline: {
-          tool: "And was it right for your state?",
-          self: "Respect. From now on, AbiApp does the maths.",
-          never: "Then let's get it right from the start.",
-        },
-        text: "16 states, 16 regulations. AbiApp calculates by yours, names the sections behind it, and the code is open for anyone to read.",
-        rule: "Block I",
-        source: "Source: {{source}}",
-        choose: "Choose my state",
-        a11y: "Animation: the 16 states get a check one after another. A rule opens and shows its source, {{source}}. Then the states line up into a list.",
-      },
+    },
+    flow: {
+      title: "How AbiApp works",
+      enter: "You enter your grades.",
+      choose: "AbiApp picks the courses that count towards your Abitur.",
+      see: "You see your average and what is still missing.",
+      counted: "{{count}} count",
+      missing: "{{points}} more points to {{grade}}",
+      reached: "Enough for {{grade}}",
+      setUp: "Set it up now",
     },
     state: {
-      title: "State",
-      intro:
-        "Where do you take your Abitur? The whole calculation depends on it.",
+      title: "Where do you take your Abitur?",
+      intro: "The whole calculation depends on it.",
     },
     year: {
-      title: "Abitur year",
-      intro: "In which year do you take your Abitur exams?",
-      footer:
-        "AbiApp picks the rules that match your year. You can change them in Settings.",
+      title: "When do you take your Abitur?",
+      intro: "The year in which you sit your exams.",
+      choose: "Pick your Abitur year.",
+      from: "{{year}}+",
+      current: "Current half-year",
+      before: "before {{halfYear}}",
+      exams: "Abitur exams",
     },
     rules: {
-      title: "Your rules",
-      intro: "These are the rules AbiApp calculates by for you.",
       blockI: "Block I",
       blockICourses: {
         one: "{{count}} course, up to 600 points",
@@ -161,33 +131,38 @@ export const onboardingEN = {
       blockII: "Block II",
       blockIIText: "Abitur exams, up to 300 points",
       basis: "Legal basis",
-      basisFooter:
-        "Tap a source to open it. You'll find the assumptions behind it later under “Show rules”.",
+      basisFooter: "Tap a source to open it.",
     },
     subjects: {
-      title: "Your subjects",
+      title: "Which subjects do you take?",
       intro:
-        "Pick every subject you take in the qualification phase. If one is missing, add it below.",
+        "All of them from {{first}} to {{last}}. If one is missing, add it below.",
     },
     levels: {
+      title: "Which {{name}} do you take?",
       intro: "Which subjects do you take as {{name}}? {{need}}",
     },
     exams: {
-      title: "Exam subjects",
-      intro:
-        "In which subjects do you take your Abitur exams? You can also do this later.",
+      title: "What are your exam subjects?",
+      intro: "Each exam counts at least twice as much as a course half-year.",
       open: {
         one: "1 exam subject still open.",
         other: "{{count}} exam subjects still open.",
       },
+    },
+    history: {
+      title: "Which results do you already have?",
+      intro: "Type in the points from your report cards.",
+      count: "{{count}} of {{total}} entered",
+      grade: "Prognosis {{grade}}",
+      later: "Enter later",
     },
     accent: {
       title: "Which colour do you want to see your Abitur in?",
       intro: "You can change it any time in Settings.",
     },
     source: {
-      title: "Last question",
-      intro: "How did you hear about AbiApp?",
+      title: "How did you hear about AbiApp?",
       tiktok: "TikTok",
       instagram: "Instagram",
       friends: "Friends or classmates",
@@ -198,36 +173,25 @@ export const onboardingEN = {
       other: "Other",
     },
     done: {
-      title: "Done",
-      building: {
-        rules: "Rules for {{state}}",
-        subjects: {
-          one: "{{count}} subject",
-          other: "{{count}} subjects",
-        },
-        exams: {
-          one: "{{count}} exam subject",
-          other: "{{count}} exam subjects",
-        },
-        goal: "Goal {{grade}}",
-      },
       heading: "All set",
+      standing: "This is where you stand.",
       knowHeading: "Now you know what it takes.",
       text: "Enter your first grade. The overview shows your average right away.",
       goalLabel: "Your goal",
       needLabel: "For {{grade}} you need on average",
+      keepLabel: "You're on track. For {{grade}} it takes on average",
       needValue: "{{points}} points",
-      needText:
-        "Across all open courses and exams. Every grade you enter makes the calculation more precise.",
+      needText: "across all open courses and exams.",
       needUnreachable:
-        "Even 15 points everywhere is not enough for {{grade}}. You can change your goal any time.",
-      goalText: "Enter your first grade to see where you stand.",
+        "Even 15 points in everything still open is not enough for {{grade}}. You can change your goal any time.",
+      fixFirst:
+        "Once the red note is resolved, you'll see what {{grade}} takes.",
       firstGrade: "Enter first grade",
-      examsLater:
-        "Your exam subjects are still open. You can set them in Settings.",
+      examsLater: "Your exam subjects are not complete yet.",
       summary: "Your setup",
+      summaryInfo:
+        "Tap a row to change it. Later you'll find everything in Settings.",
       subjects: "Subjects",
-      elevated: "{{name}}: {{subjects}}",
       addSubject: "Add subject",
     },
   },

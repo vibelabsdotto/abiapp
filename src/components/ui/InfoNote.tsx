@@ -11,7 +11,6 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
 import { Info } from "lucide-react-native";
 
 import { Type } from "@constants/typography";
@@ -49,7 +48,7 @@ export const InfoButton = ({ open, onPress, topic }: InfoButtonProps) => {
   );
 };
 
-/** The revealed explanation (fades in). */
+/** The revealed explanation. */
 export const InfoText = ({
   children,
   style,
@@ -59,25 +58,30 @@ export const InfoText = ({
 }) => {
   const colors = useThemeStore((state) => state.colors);
   return (
-    <Animated.View entering={FadeIn.duration(160)} style={style}>
+    <View style={style}>
       <Text style={[Type.footnote, { color: colors.textSecondary }]}>
         {children}
       </Text>
-    </Animated.View>
+    </View>
   );
 };
 
-export interface InfoNoteProps {
+export type InfoNoteProps = {
   text: string;
-  /** Short line that stays visible (a value, a status); icon to its right. */
-  label?: string;
-  topic?: string;
   style?: StyleProp<ViewStyle>;
-}
+} & (
+  | {
+      /** Short line that stays visible (a value, a status); icon to its right. */
+      label: string;
+      topic?: string;
+    }
+  /** Without a value the icon stands beside what the text explains. */
+  | { label?: undefined; topic: string }
+);
 
 /**
- * Info icon that unfolds its text: beside the icon, or below a `label`
- * that stays visible.
+ * Info icon that unfolds its text, never on its own: it stands beside its
+ * `topic`, or to the right of a `label` that stays visible.
  */
 export const InfoNote = ({ text, label, topic, style }: InfoNoteProps) => {
   const colors = useThemeStore((state) => state.colors);
@@ -106,13 +110,30 @@ export const InfoNote = ({ text, label, topic, style }: InfoNoteProps) => {
     );
   }
   return (
-    <View style={[styles.note, style]}>
-      <InfoButton
-        open={open}
-        topic={topic}
+    <View style={[styles.labelled, style]}>
+      <Pressable
         onPress={() => setOpen((value) => !value)}
-      />
-      {open ? <InfoText style={styles.noteText}>{text}</InfoText> : null}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        hitSlop={12}
+        style={({ pressed }) => [styles.topic, pressed && styles.pressed]}
+      >
+        <Icon
+          icon={Info}
+          size={20}
+          color={open ? colors.text : colors.textSecondary}
+        />
+        <Text
+          style={[
+            Type.footnote,
+            styles.label,
+            { color: open ? colors.text : colors.textSecondary },
+          ]}
+        >
+          {topic}
+        </Text>
+      </Pressable>
+      {open ? <InfoText>{text}</InfoText> : null}
     </View>
   );
 };
@@ -121,11 +142,10 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.5,
   },
-  note: {
+  topic: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     gap: 8,
-    paddingHorizontal: 4,
   },
   labelled: {
     gap: 6,
@@ -138,10 +158,5 @@ const styles = StyleSheet.create({
   },
   label: {
     flex: 1,
-  },
-  noteText: {
-    flex: 1,
-    // Optically centres the first line on the 20 pt icon.
-    paddingTop: 1,
   },
 });

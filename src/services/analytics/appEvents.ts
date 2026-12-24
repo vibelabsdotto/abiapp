@@ -83,6 +83,8 @@ interface EventParams {
     elevated_count: number;
     exam_slots_set: number;
     has_goal: boolean;
+    /** Results typed in under "Bisherige Halbjahre" (a count, no points). */
+    past_result_count: number;
   };
   subject_added: { source: "catalog" | "custom"; count: number };
   grade_added: { kind: GradeKind };

@@ -106,6 +106,8 @@ export const ListRow = ({
       <Text
         // Same cap as the title so the value never outgrows it.
         maxFontSizeMultiplier={FontScale.heading}
+        // "Nordrhein-Westfalen" breaks after its hyphen, like the title.
+        android_hyphenationFrequency="normal"
         style={[
           Type.body,
           styles.value,
@@ -180,8 +182,9 @@ export const ListRow = ({
           subtitleIsText ? (
             <Text
               maxFontSizeMultiplier={FontScale.heading}
+              android_hyphenationFrequency="normal"
               style={[Type.footnote, { color: colors.textSecondary }]}
-              numberOfLines={stacked ? 4 : 2}
+              numberOfLines={fontScale > 1.2 ? 4 : 2}
             >
               {subtitle}
             </Text>

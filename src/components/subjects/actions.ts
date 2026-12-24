@@ -9,7 +9,7 @@ import { showActionToast } from "@components/common/actionToast";
 import { showError } from "@components/common/feedback";
 import { t } from "@locales/index";
 import type { GradeRecord, SubjectRecord } from "@services/database";
-import { useCourseStore } from "@stores/courseStore";
+import { examResultSlotOf, useCourseStore } from "@stores/courseStore";
 
 /** Error toast with the subject screens' title ("Speichern fehlgeschlagen"). */
 export const showSaveError = (error: unknown): void =>
@@ -28,16 +28,18 @@ export const confirmRemoveSubject = (
   const gradeCount = grades.filter(
     (grade) => grade.subjectId === subject.id,
   ).length;
-  const hasCourseData = courses.some(
-    (course) =>
-      course.subjectId === subject.id &&
-      (course.officialPoints !== null || course.targetPoints !== null),
-  );
+  const hasResults =
+    examResultSlotOf(subject.id) !== null ||
+    courses.some(
+      (course) =>
+        course.subjectId === subject.id &&
+        (course.officialPoints !== null || course.targetPoints !== null),
+    );
   Alert.alert(
     t("subjects.remove.title", { name: subject.name }),
     gradeCount > 0
       ? t("subjects.remove.messageGrades", { count: gradeCount })
-      : hasCourseData
+      : hasResults
         ? t("subjects.remove.message")
         : t("subjects.remove.messageEmpty"),
     [

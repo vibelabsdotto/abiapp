@@ -2,9 +2,10 @@
 // validated live against the ruleset.
 
 import React, { useState } from "react";
-import { Stack, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 
-import { useStepProgress } from "@components/onboarding/steps";
+import { useKeepDraft, useKeptDraft } from "@components/onboarding/keptDraft";
+import { useOnboardingStep } from "@components/onboarding/steps";
 import {
   LevelPicker,
   OnboardingStep,
@@ -17,13 +18,11 @@ import { useTranslation } from "@locales/index";
 export default function OnboardingLevelsScreen() {
   const router = useRouter();
   const { t, locale } = useTranslation();
-  const progress = useStepProgress({ kind: "setup", step: "levels" });
-  const draft = useLevelsDraft();
-  const [saving, setSaving] = useState(false);
-  const title = elevatedPlural(draft.ruleset, locale);
-  // "als Leistungskurs", not "als Leistungskurse".
-  const singular =
-    draft.ruleset?.levelNames.elevated.name.split(" (")[0] ?? title;
+  const { editing, progress, nextLabel, go, open } =
+    useOnboardingStep("levels");
+  const draft = useLevelsDraft(useKeptDraft("levels"));
+  useKeepDraft("levels", draft.unsaved);
+  const [saving, setSaving] = useState<"next" | "later" | null>(null);
   const need =
     draft.min === draft.max
       ? t("setup.levels.need", { count: draft.min })
@@ -40,45 +39,56 @@ export default function OnboardingLevelsScreen() {
         : (draft.issues.find((issue) => issue.severity === "error")?.message ??
           t("onboarding.fixIssue"));
 
-  const next = async () => {
-    setSaving(true);
+  // "Später" keeps the choice as it is: students who have not chosen yet, or
+  // whose combination the rules do not know, must get past this step.
+  const next = async (mode: "next" | "later") => {
+    setSaving(mode);
     try {
       await draft.save();
-      router.push("/(onboarding)/exams");
+      go("exams");
     } catch (error) {
       showError(t("setup.saveFailed"), error);
     } finally {
-      setSaving(false);
+      setSaving(null);
     }
   };
 
   return (
-    <>
-      <Stack.Screen options={{ title }} />
-      <OnboardingStep
-        title={title}
-        {...progress}
-        intro={t("onboarding.levels.intro", { name: singular, need })}
-        footerNote={blocked}
-        primary={{
-          title: t("onboarding.next"),
-          disabled: !draft.canSave,
-          loading: saving,
-          onPress: () => void next(),
-        }}
-      >
-        {draft.ruleset ? (
-          <LevelPicker
-            ruleset={draft.ruleset}
-            subjects={draft.subjects}
-            elevatedIds={draft.elevatedIds}
-            onToggle={draft.toggle}
-            issues={draft.issues}
-            title={draft.ruleset.levelNames.elevated.name}
-            onOpenSubjects={() => router.back()}
-          />
-        ) : null}
-      </OnboardingStep>
-    </>
+    <OnboardingStep
+      title={t("onboarding.levels.title", {
+        name: elevatedPlural(draft.ruleset, locale),
+      })}
+      intro={need}
+      {...progress}
+      footerNote={blocked}
+      primary={{
+        title: nextLabel,
+        disabled: !draft.canSave,
+        loading: saving === "next",
+        onPress: () => void next("next"),
+      }}
+      secondary={
+        draft.canSave && saving !== "later"
+          ? undefined
+          : {
+              title: t("onboarding.later"),
+              disabled: saving !== null,
+              loading: saving === "later",
+              onPress: () => void next("later"),
+            }
+      }
+    >
+      {draft.ruleset ? (
+        <LevelPicker
+          ruleset={draft.ruleset}
+          subjects={draft.subjects}
+          elevatedIds={draft.elevatedIds}
+          onToggle={draft.toggle}
+          issues={draft.issues}
+          title={draft.ruleset.levelNames.elevated.name}
+          onOpenSubjects={() => (editing ? open("subjects") : router.back())}
+        />
+      ) : null}
+    </OnboardingStep>
   );
 }

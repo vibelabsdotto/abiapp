@@ -86,12 +86,17 @@ export const LevelPicker = ({
     <>
       <View style={styles.status}>
         <Text
-          style={[Type.subhead, styles.flex, { color: colors.textSecondary }]}
+          android_hyphenationFrequency="normal"
+          style={[Type.subhead, styles.title, { color: colors.textSecondary }]}
         >
           {title}
         </Text>
         <Chip
-          label={t("setup.levels.count", { count, need: needLabel(min, max) })}
+          label={
+            min === max
+              ? t("setup.levels.count", { count, need: min })
+              : t("setup.levels.selected", { count })
+          }
           tone={valid ? "success" : count > max ? "error" : "neutral"}
           size="medium"
         />
@@ -145,13 +150,15 @@ export const LevelPicker = ({
 const styles = StyleSheet.create({
   status: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
-    gap: 12,
+    columnGap: 12,
+    rowGap: 6,
     paddingHorizontal: 4,
     marginBottom: -12,
   },
-  flex: {
-    flex: 1,
+  title: {
+    flexGrow: 1,
   },
   issues: {
     gap: 8,

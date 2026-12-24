@@ -1,43 +1,24 @@
-// Story part of the onboarding: the goal, the colour, four questions and
-// the scene that answers each (in the chosen colour), plus the step numbers of the whole flow. Pure
-// functions.
+// The onboarding flow as data: the story (goal, colour, two questions with
+// the scene that answers each, how the app works), the setup steps, the
+// step numbers of the whole flow and where a restart picks it up again.
+// Pure functions.
 //
 // Question and answer keys are analytics enum values
 // (`onboarding_answer.question` / `.answer`): never rename them.
+// `examShare` and `calculatedBefore` were asked up to 2.0 build 1 and stay
+// reserved.
 
 export const QUESTIONS = {
   explain: ["yes", "roughly", "no"],
   focus: ["harder", "counts", "both", "first"],
-  examShare: ["tenth", "quarter", "third", "half"],
-  calculatedBefore: ["app", "web", "self", "never"],
 } as const;
 
 export type Question = keyof typeof QUESTIONS;
 export type Answer<Q extends Question = Question> =
   (typeof QUESTIONS)[Q][number];
 
-/** Questions in flow order, each followed by its scene. */
-export const QUESTION_ORDER: readonly Question[] = [
-  "explain",
-  "focus",
-  "examShare",
-  "calculatedBefore",
-];
-
 export const isQuestion = (value: unknown): value is Question =>
-  typeof value === "string" &&
-  (QUESTION_ORDER as readonly string[]).includes(value);
-
-export const isAnswer = <Q extends Question>(
-  question: Q,
-  value: unknown,
-): value is Answer<Q> =>
-  typeof value === "string" &&
-  (QUESTIONS[question] as readonly string[]).includes(value);
-
-/** The question after `question`, null after the last one. */
-export const nextQuestion = (question: Question): Question | null =>
-  QUESTION_ORDER[QUESTION_ORDER.indexOf(question) + 1] ?? null;
+  typeof value === "string" && Object.keys(QUESTIONS).includes(value);
 
 /**
  * Which headline the scene opens with, as a key below
@@ -50,74 +31,101 @@ export function sceneHeadline(question: Question, answer: Answer): string {
       return answer;
     case "focus":
       return answer === "counts" ? "counts" : "other";
-    case "examShare":
-      return answer === "third" ? "right" : "other";
-    case "calculatedBefore":
-      return answer === "app" || answer === "web" ? "tool" : answer;
   }
 }
 
-/**
- * Story pages in flow order: the goal, the colour, then question and scene
- * in turns.
- */
-export type StoryPage =
-  | { kind: "goal" }
-  | { kind: "accent" }
-  | { kind: "question"; question: Question }
-  | { kind: "scene"; question: Question };
+/** Steps before the state; "Überspringen" jumps over the rest of them. */
+export const STORY_STEPS = [
+  "goal",
+  "accent",
+  "explain",
+  "focus",
+  "flow",
+] as const;
+export type StoryStep = (typeof STORY_STEPS)[number];
 
-export const STORY_PAGES: readonly StoryPage[] = [
-  { kind: "goal" },
-  { kind: "accent" },
-  ...QUESTION_ORDER.flatMap((question): StoryPage[] => [
-    { kind: "question", question },
-    { kind: "scene", question },
-  ]),
-];
-
-/** Index of a page in STORY_PAGES. */
-export const storyIndex = (page: StoryPage): number =>
-  page.kind === "goal"
-    ? 0
-    : page.kind === "accent"
-      ? 1
-      : 2 +
-        QUESTION_ORDER.indexOf(page.question) * 2 +
-        (page.kind === "scene" ? 1 : 0);
-
-/** Counted steps after the story, in flow order. */
+/** Steps that set the app up, in flow order. */
 export const SETUP_STEPS = [
   "state",
   "year",
-  "rules",
   "subjects",
   "levels",
   "exams",
+  "history",
   "source",
 ] as const;
 export type SetupStep = (typeof SETUP_STEPS)[number];
 
-export type OnboardingStepId = StoryPage | { kind: "setup"; step: SetupStep };
+/** Every counted step (welcome and result are not counted). */
+export type OnboardingStepId = StoryStep | SetupStep;
+
+/** Where the flow can stand; "done" is the result. */
+export type OnboardingPlace = OnboardingStepId | "done";
+
+const isStory = (id: OnboardingPlace): id is StoryStep =>
+  (STORY_STEPS as readonly string[]).includes(id);
+
+export const isOnboardingPlace = (value: unknown): value is OnboardingPlace =>
+  value === "done" ||
+  (typeof value === "string" &&
+    [...STORY_STEPS, ...SETUP_STEPS].some((step) => step === value));
 
 /**
- * 1-based step number and total of the counted flow: the story pages and
- * the setup steps (welcome and the result are not counted). After
- * "Überspringen" on story page `skippedAt` (index in STORY_PAGES) the rest
- * of the story is gone: the page skipped from still counts, the ones after
- * it do not.
+ * 1-based step number and total of the counted flow. After "Überspringen"
+ * on a story step the rest of the story is gone: the step skipped from
+ * still counts, the ones after it do not. `hasHistory` is false when no
+ * half-year is finished yet, so there is nothing to fill in.
  */
 export function stepProgress(
   id: OnboardingStepId,
-  skippedAt: number | null,
+  options: { skippedAt: StoryStep | null; hasHistory: boolean },
 ): { step: number; total: number } {
+  const { skippedAt, hasHistory } = options;
   const story =
     skippedAt === null
-      ? STORY_PAGES.length
-      : Math.max(1, Math.min(STORY_PAGES.length, Math.floor(skippedAt) + 1));
-  const total = story + SETUP_STEPS.length;
-  if (id.kind === "setup") {
-    return { step: story + 1 + SETUP_STEPS.indexOf(id.step), total };
+      ? STORY_STEPS
+      : STORY_STEPS.slice(0, STORY_STEPS.indexOf(skippedAt) + 1);
+  const setup = SETUP_STEPS.filter((step) => hasHistory || step !== "history");
+  const total = story.length + setup.length;
+  if (isStory(id)) {
+    return {
+      step: Math.min(story.length, STORY_STEPS.indexOf(id) + 1),
+      total,
+    };
   }
-  return { step: Math.min(story, storyIndex(id) + 1), total };
+  // The history step itself is only ever shown when it counts.
+  const index = Math.max(0, setup.indexOf(id));
+  return { step: story.length + 1 + index, total };
+}
+
+/**
+ * The steps on the stack after a restart, first to last; the last one is
+ * where the student left. Back walks through them. Setup steps need the
+ * data the steps before them saved: what is missing sends the student to
+ * the step that asks for it, never to an empty page.
+ */
+export function resumeSteps(
+  place: OnboardingPlace | null,
+  has: {
+    state: boolean;
+    profile: boolean;
+    subjects: boolean;
+    history: boolean;
+  },
+): OnboardingPlace[] {
+  if (place === null) return [];
+  if (isStory(place)) {
+    return STORY_STEPS.slice(0, STORY_STEPS.indexOf(place) + 1);
+  }
+  const reachable: OnboardingPlace[] = ["state"];
+  if (has.state) reachable.push("year");
+  if (has.state && has.profile) reachable.push("subjects");
+  if (has.state && has.profile && has.subjects) {
+    reachable.push("levels", "exams");
+    if (has.history) reachable.push("history");
+    reachable.push("source", "done");
+  }
+  const flow: OnboardingPlace[] = [...SETUP_STEPS, "done"];
+  const limit = flow.indexOf(place);
+  return reachable.filter((step) => flow.indexOf(step) <= limit);
 }

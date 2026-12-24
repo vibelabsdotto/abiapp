@@ -35,6 +35,7 @@ import {
   toSummary,
 } from "./rulesets/registry";
 
+export { levelNoun } from "./rulesets/helpers";
 export type * from "./model";
 export type { HalfYearCourse, RequiredGradeStatus, TargetAnalysis };
 

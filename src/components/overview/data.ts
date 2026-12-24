@@ -40,6 +40,27 @@ export const INCOMPLETE_SETUP_CODE = "block1.setup.incomplete";
 export const isMissingSubjectIssue = (issue: Issue): boolean =>
   issue.code === MISSING_SUBJECT_CODE || issue.code === INCOMPLETE_SETUP_CODE;
 
+export interface SetupFix {
+  href: "/setup/subjects" | "/setup/exams" | "/setup/levels";
+  /** Locale key of the action ("Fach hinzufügen"). */
+  action: string;
+}
+
+/** Where the student fixes an issue of the setup; null for all others. */
+export function setupFix(issue: Issue): SetupFix | null {
+  if (isMissingSubjectIssue(issue) || issue.code === "setup.ninth") {
+    return { href: "/setup/subjects", action: "home.status.addSubject" };
+  }
+  // "setup.focus": the profile follows from P1 and P2.
+  if (issue.code.startsWith("exam.") || issue.code === "setup.focus") {
+    return { href: "/setup/exams", action: "home.status.changeExams" };
+  }
+  if (issue.code.startsWith("setup.")) {
+    return { href: "/setup/levels", action: "home.status.changeLevels" };
+  }
+  return null;
+}
+
 /** Issues worth showing to the student (assumptions live on /rules). */
 export function visibleIssues(evaluation: AbiturEvaluation): Issue[] {
   return evaluation.issues.filter(

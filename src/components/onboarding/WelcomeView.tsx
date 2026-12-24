@@ -1,6 +1,6 @@
 // Welcome: a motion intro in real time, no film. The claim on top; a phone
-// floats in from below (tilted about 8° around the vertical axis and 4°
-// back), settles on a spring and never stands still (a calm float). Per
+// floats in from below, settles on a spring and never stands still (a calm
+// float). Per
 // beat the camera moves in on what the beat is about (the arch, the
 // courses that count, the points the next exam needs, the 16 states) while
 // the content animates. Below the stage one line per beat with four dots,
@@ -112,7 +112,7 @@ export const WelcomeView = ({
   const shift = useSharedValue(0);
   const bob = useSharedValue(0);
 
-  // Entrance once the stage is measured: from below the stage, tilted, onto
+  // Entrance once the stage is measured: from below the stage onto
   // its spot on a spring (about 0.9 s).
   useEffect(() => {
     if (!ready || reduceMotion) return;
@@ -221,15 +221,14 @@ export const WelcomeView = ({
     [beat],
   );
 
+  // Flat on purpose: under a 3D transform iOS draws the phone's text at its
+  // unzoomed size and lets the phone cut through the edge fades.
   const phoneStyle = useAnimatedStyle(() => ({
     transform: [
-      { perspective: 1000 },
       {
         translateY:
           enter.value * stage.height * 1.05 + shift.value - bob.value * 4,
       },
-      { rotateY: `${enter.value * 8 + (bob.value - 0.5) * 1.2}deg` },
-      { rotateX: `${enter.value * 4 + (bob.value - 0.5) * 0.6}deg` },
       { scale: zoom.value },
     ],
   }));
@@ -425,9 +424,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: FADE,
-    // Above the tilted phone: its 3D transform would otherwise lift a
-    // corner over the fade on iOS.
-    zIndex: 100,
   },
   fadeTop: {
     top: 0,

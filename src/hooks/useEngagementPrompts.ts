@@ -130,6 +130,7 @@ export function useEngagementPrompts(): void {
               previousCount,
               count,
               highestCount,
+              baseline: preferences.engagementBaseline,
               promptedThisSession,
               activeDays: preferences.activeDays,
               clippingDismissed: preferences.clippingDismissed,
