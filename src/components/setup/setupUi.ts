@@ -62,7 +62,7 @@ export const issueLines = (issues: Issue[], limit = 4): string => {
   if (issues.length > limit) {
     lines.push(t("setup.rulesChange.more", { count: issues.length - limit }));
   }
-  return lines.join("\n");
+  return lines.join("\n\n");
 };
 
 export { showError } from "@components/common/feedback";
@@ -124,7 +124,7 @@ const dataLossText = (blocking: Issue[], nextRulesetId: string): string => {
     halfYears: halfYears.join(", "),
     subjects,
   });
-  return others.length > 0 ? `${sentence}\n${issueLines(others)}` : sentence;
+  return others.length > 0 ? `${sentence}\n\n${issueLines(others)}` : sentence;
 };
 
 /**

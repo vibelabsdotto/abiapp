@@ -51,6 +51,8 @@ export const overviewDE = {
       allPassedPredicted: "Laut Prognose alle Bedingungen erfüllt",
       count: "{{passed}} von {{total}} Bedingungen erfüllt",
       addSubject: "Fach hinzufügen",
+      changeExams: "Prüfungsfächer ändern",
+      changeLevels: "Kursniveaus ändern",
     },
     current: {
       title: "Aktuelles Halbjahr {{name}}",
@@ -220,6 +222,7 @@ export const overviewDE = {
     predictedHint:
       "Ohne Eintrag rechnet AbiApp mit {{points}} Punkten aus deinen Kursen (Prognose).",
     preview: "So zählt es",
+    predicted: "Prognose",
     combined: "Kombiniert",
     weighted: "Für Block II",
     blockI: "Block I",

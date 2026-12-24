@@ -26,10 +26,7 @@ import {
   RulesLink,
 } from "@components/abitur/MoreSections";
 import { TotalCard } from "@components/abitur/parts";
-import {
-  isMissingSubjectIssue,
-  visibleIssues,
-} from "@components/overview/data";
+import { setupFix, visibleIssues } from "@components/overview/data";
 import { RulesetBanner } from "@components/overview/RulesetBanner";
 import { useAbiturData } from "@components/overview/useAbiturData";
 import { toolbarIcon, useToolbarTint } from "@constants/toolbarIcons";
@@ -145,23 +142,20 @@ export default function AbiturScreen() {
         <RulesetBanner ruleset={ruleset} />
         {issues.length > 0 ? (
           <View style={styles.issues}>
-            {issues.map((issue, index) => (
-              <IssueBanner
-                key={`${issue.code}-${index}`}
-                severity={issue.severity}
-                message={issue.message}
-                title={
-                  isMissingSubjectIssue(issue)
-                    ? t("home.status.addSubject")
-                    : undefined
-                }
-                onPress={
-                  isMissingSubjectIssue(issue)
-                    ? () => router.push("/setup/subjects" as Href)
-                    : undefined
-                }
-              />
-            ))}
+            {issues.map((issue, index) => {
+              const fix = setupFix(issue);
+              return (
+                <IssueBanner
+                  key={`${issue.code}-${index}`}
+                  severity={issue.severity}
+                  message={issue.message}
+                  title={fix ? t(fix.action) : undefined}
+                  onPress={
+                    fix ? () => router.push(fix.href as Href) : undefined
+                  }
+                />
+              );
+            })}
           </View>
         ) : null}
         <TotalCard evaluation={evaluation} />

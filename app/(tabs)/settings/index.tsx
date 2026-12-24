@@ -75,6 +75,7 @@ import {
 } from "@hooks/useRuleset";
 import { usePastProgress } from "@hooks/usePastResults";
 import { useProfileDraft } from "@hooks/useSetupDraft";
+import { setupFix } from "@components/overview/data";
 import { useTranslation } from "@locales/index";
 import { deleteAllData, exportBackup } from "@services/backup/backupService";
 import {
@@ -385,13 +386,7 @@ export default function SettingsScreen() {
         <IssueBanner
           severity={setupIssue.severity}
           message={setupIssue.message}
-          onPress={() =>
-            open(
-              setupIssue.code.startsWith("exam.")
-                ? "/setup/exams"
-                : "/setup/levels",
-            )
-          }
+          onPress={() => open(setupFix(setupIssue)?.href ?? "/setup/levels")}
         />
       ) : null}
 

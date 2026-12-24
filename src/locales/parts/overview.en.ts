@@ -50,6 +50,8 @@ export const overviewEN = {
       allPassedPredicted: "All conditions met by the prognosis",
       count: "{{passed}} of {{total}} conditions met",
       addSubject: "Add subject",
+      changeExams: "Change exam subjects",
+      changeLevels: "Change course levels",
     },
     current: {
       title: "Current half-year {{name}}",
@@ -217,6 +219,7 @@ export const overviewEN = {
     predictedHint:
       "Without an entry, AbiApp uses {{points}} points from your courses (prognosis).",
     preview: "How it counts",
+    predicted: "Prognosis",
     combined: "Combined",
     weighted: "For Block II",
     blockI: "Block I",

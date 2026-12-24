@@ -316,7 +316,13 @@ export default function ExamEditorScreen() {
                   {previewComponent ? (
                     <>
                       <PreviewStat
-                        label={t("examEditor.combined")}
+                        label={
+                          oral !== null
+                            ? t("examEditor.combined")
+                            : main !== null
+                              ? t("examEditor.main")
+                              : t("examEditor.predicted")
+                        }
                         value={
                           combined === null
                             ? "–"

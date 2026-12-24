@@ -18,13 +18,18 @@ import { useTranslation } from "@locales/index";
 import { useThemeStore } from "@stores/themeStore";
 import { Type } from "@constants/typography";
 
-import { allChecks, isMissingSubjectIssue, statusItems } from "./data";
+import { allChecks, setupFix, statusItems } from "./data";
 
 const openAbitur = () => router.navigate("/abitur");
 /** "Alle anzeigen": the Abitur tab scrolled to "Zulassung und Bestehen". */
 const openChecklist = () =>
   router.navigate({ pathname: "/abitur", params: { focus: "checks" } });
-const openSubjectSetup = () => router.push("/setup/subjects" as Href);
+/** Wrong setup: straight to the step that fixes it. */
+const openIssue = (issue: Issue) => {
+  const fix = setupFix(issue);
+  if (fix) router.push(fix.href as Href);
+  else openAbitur();
+};
 
 export const StatusCard = ({
   evaluation,
@@ -87,9 +92,7 @@ export const StatusCard = ({
         <Pressable
           key={index}
           onPress={
-            item.kind === "issue" && isMissingSubjectIssue(item.issue)
-              ? openSubjectSetup
-              : openAbitur
+            item.kind === "issue" ? () => openIssue(item.issue) : openAbitur
           }
           style={({ pressed }) => pressed && { backgroundColor: colors.fill }}
         >
@@ -108,10 +111,9 @@ const IssueRow = ({ issue }: { issue: Issue }) => {
   const colors = useThemeStore((state) => state.colors);
   const { t } = useTranslation();
   const error = issue.severity === "error";
-  // Missing subject: the row opens the subject choice, say so.
-  const action = isMissingSubjectIssue(issue)
-    ? t("home.status.addSubject")
-    : null;
+  // The row opens the step that fixes it, say so.
+  const fix = setupFix(issue);
+  const action = fix ? t(fix.action) : null;
   return (
     <View
       accessible

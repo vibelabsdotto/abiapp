@@ -280,7 +280,9 @@ export default function GradeEditorScreen() {
               >
                 {t("subjects.gradeEditor.preview", { halfYear: halfYearLabel })}
               </Text>
-              {preview.before && preview.before.exact !== null ? (
+              {preview.before &&
+              preview.before.exact !== null &&
+              preview.before.exact !== preview.after.exact ? (
                 <>
                   <PointsBadge
                     points={preview.before.points}
