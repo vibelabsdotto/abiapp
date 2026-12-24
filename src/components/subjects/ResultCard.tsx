@@ -263,12 +263,12 @@ const GoalBlock = ({
       ...describe(required.other),
     });
     if (
-      required.exam.status === "impossible" ||
+      required.exam.status === "impossible" &&
       required.other.status === "impossible"
     ) {
       footer = t("subjects.goal.impossibleFooter");
     } else if (
-      required.exam.status === "reached" ||
+      required.exam.status === "reached" &&
       required.other.status === "reached"
     ) {
       footer = t("subjects.goal.reachedFooter");

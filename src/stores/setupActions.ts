@@ -2,7 +2,7 @@
 // changes. These touch several tables at once, so each runs in one
 // transaction and re-reads every affected store afterwards.
 
-import { defaultRulesetFor, getRulesetSummary } from "@domain/index";
+import { defaultRulesetFor, getRulesetSummary, levelNoun } from "@domain/index";
 import type {
   CatalogSubject,
   ExamSlot,
@@ -192,7 +192,7 @@ export async function syncCatalogSubjects(
     await writeTransaction(async (db) => {
       for (const subject of toRemove) await deleteSubject(db, subject.id);
     });
-    await courseStore.refresh();
+    await Promise.all([courseStore.refresh(), useExamStore.getState().load()]);
   }
   await useCourseStore.getState().addCatalogSubjects(keys, options);
   return issues;
@@ -421,7 +421,7 @@ export async function changeRules(
     issues.push({
       code: "rules.elevated.count",
       severity: "warning",
-      message: `In ${next.label} brauchst du ${min === max ? min : `${min} bis ${max}`} Fächer auf ${next.levelNames.elevated.name}-Niveau, gewählt sind ${elevated.length}.`,
+      message: `In ${next.label} brauchst du ${min === max ? min : `${min} bis ${max}`} ${levelNoun(next.levelNames.elevated, true)}, gewählt sind ${elevated.length}.`,
     });
   }
 

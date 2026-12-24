@@ -245,6 +245,7 @@ export const subjectsDE = {
       tagsFooter:
         "Merkmale entscheiden, welche Regeln für das Fach gelten, etwa Belegpflichten für Fremdsprachen.",
       tagsRequired: "Wähle mindestens ein Merkmal.",
+      nameTaken: "„{{name}}“ hast du schon angelegt.",
       suggested:
         "Aufgabenfeld und Merkmale passen zum Namen. Du kannst sie ändern.",
       level: "Niveau",

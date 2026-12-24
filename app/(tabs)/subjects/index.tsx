@@ -94,6 +94,7 @@ export default function SubjectsScreen() {
       count: cells.length,
       official: official.length,
       allOfficial: official.length === cells.length,
+      onlyEstimates: cells.every((cell) => cell.value.source === "estimate"),
     };
   }, [groups, selected]);
 
@@ -237,13 +238,22 @@ export default function SubjectsScreen() {
               <PointsBadge
                 points={Math.round(average.exact)}
                 exact={average.exact}
-                source={average.allOfficial ? "official" : "grades"}
+                source={
+                  average.allOfficial
+                    ? "official"
+                    : average.onlyEstimates
+                      ? "estimate"
+                      : "grades"
+                }
                 showDecimal
                 size="small"
               />
               <Text
-                style={[Type.footnote, { color: colors.textSecondary }]}
-                numberOfLines={2}
+                style={[
+                  Type.footnote,
+                  styles.summaryText,
+                  { color: colors.textSecondary },
+                ]}
               >
                 {t("subjects.list.average", { halfYear: label })}{" "}
                 {t("subjects.list.averageCount", { count: average.count })}
@@ -313,6 +323,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     paddingHorizontal: 4,
+  },
+  summaryText: {
+    flexShrink: 1,
   },
   legend: {
     paddingHorizontal: 12,

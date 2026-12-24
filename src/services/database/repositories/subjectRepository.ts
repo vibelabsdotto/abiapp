@@ -6,9 +6,12 @@ import type { SQLiteDatabase } from "expo-sqlite";
 import type { ExamSlot } from "@domain/model";
 import { createId } from "@utils/id";
 
+import { moveExamResults } from "@utils/examResults";
+
 import { nowIso } from "../database";
 import { toSubjectRecord, type SubjectRow } from "../rows";
 import type { NewSubjectInput, SubjectPatch, SubjectRecord } from "../types";
+import { listExamResults, saveExamResult } from "./examRepository";
 
 export async function listSubjects(
   db: SQLiteDatabase,
@@ -113,6 +116,11 @@ export async function deleteSubject(
   db: SQLiteDatabase,
   id: string,
 ): Promise<void> {
+  // The exam result belongs to the subject, not to the slot.
+  await db.runAsync(
+    "DELETE FROM exam_results WHERE slot = (SELECT exam_slot FROM subjects WHERE id = ?)",
+    id,
+  );
   await db.runAsync("DELETE FROM subjects WHERE id = ?", id);
 }
 
@@ -134,13 +142,26 @@ export async function updateSortOrder(
 
 /**
  * Replaces all exam slot assignments. Slots are cleared first so swapping
- * two subjects never trips the UNIQUE constraint.
+ * two subjects never trips the UNIQUE constraint. Exam results move with
+ * their subjects.
  */
 export async function replaceExamSlots(
   db: SQLiteDatabase,
   assignment: Partial<Record<ExamSlot, string | null>>,
 ): Promise<void> {
   const now = nowIso();
+  const before = await db.getAllAsync<{ id: string; exam_slot: string }>(
+    "SELECT id, exam_slot FROM subjects WHERE exam_slot IS NOT NULL",
+  );
+  const { kept } = moveExamResults(
+    await listExamResults(db),
+    Object.fromEntries(before.map((row) => [row.exam_slot, row.id])),
+    assignment,
+  );
+  await db.runAsync("DELETE FROM exam_results");
+  for (const { slot, mainPoints, oralPoints } of kept) {
+    await saveExamResult(db, slot, mainPoints, oralPoints);
+  }
   await db.runAsync(
     "UPDATE subjects SET exam_slot = NULL, updated_at = ? WHERE exam_slot IS NOT NULL",
     now,

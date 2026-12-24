@@ -18,6 +18,7 @@ import {
   useSubjectVisualResolver,
 } from "@components/ui";
 import { Type } from "@constants/typography";
+import { levelNoun } from "@domain/index";
 import type {
   ExamComponentInfo,
   ExamSlot,
@@ -56,6 +57,8 @@ interface ExamPickerProps {
   issues: Issue[];
   assignedCount: number;
   requiredCount: number;
+  /** Opens the choice of the elevated courses. */
+  onOpenLevels?: () => void;
 }
 
 export const ExamPicker = ({
@@ -69,6 +72,7 @@ export const ExamPicker = ({
   issues,
   assignedCount,
   requiredCount,
+  onOpenLevels,
 }: ExamPickerProps) => {
   const { t } = useTranslation();
   const visualFor = useSubjectVisualResolver();
@@ -149,8 +153,22 @@ export const ExamPicker = ({
     ];
   };
 
+  // Without courses on the elevated level those slots offer nothing.
+  const levelsMissing =
+    components.some((component) => component.level === "elevated") &&
+    !subjects.some((subject) => subject.level === "elevated");
+
   return (
     <>
+      {levelsMissing ? (
+        <IssueBanner
+          severity="info"
+          message={t("setup.exams.levelsFirst", {
+            levels: levelNoun(ruleset.levelNames.elevated, true),
+          })}
+          onPress={onOpenLevels}
+        />
+      ) : null}
       {ruleset.examVariants.length > 1 ? (
         <Section title={t("setup.exams.variant")}>
           {ruleset.examVariants.map((variant) => (

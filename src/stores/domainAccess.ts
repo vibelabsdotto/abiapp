@@ -5,8 +5,10 @@ import { getRulesetSummary } from "@domain/index";
 import type {
   CatalogSubject,
   ExamComponentInfo,
+  ExamSlot,
   RulesetSummary,
 } from "@domain/model";
+import type { ProfileRecord } from "@services/database";
 
 export type DomainResult<T> =
   { value: T; error: null } | { value: null; error: string };
@@ -43,3 +45,21 @@ export const defaultHalfYearsOf = (
 /** False for components without an exam subject (e.g. BLL). */
 export const componentNeedsSubject = (component: ExamComponentInfo): boolean =>
   component.requiresSubject !== false;
+
+/** Slots of the chosen exam variant that take a subject. */
+export function usableExamSlots(
+  profile: Pick<ProfileRecord, "rulesetId" | "examVariantId">,
+): Set<ExamSlot> | null {
+  const { value: ruleset } = tryDomain(() =>
+    getRulesetSummary(profile.rulesetId),
+  );
+  const variant =
+    ruleset?.examVariants.find((item) => item.id === profile.examVariantId) ??
+    ruleset?.examVariants[0];
+  if (!variant) return null;
+  return new Set(
+    variant.components
+      .filter(componentNeedsSubject)
+      .map((component) => component.slot),
+  );
+}

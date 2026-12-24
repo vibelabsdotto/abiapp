@@ -30,7 +30,11 @@ export const TotalCard = ({ evaluation }: { evaluation: AbiturEvaluation }) => {
     total.points !== null
       ? t("abitur.total.points", { points: total.points, max: total.maxPoints })
       : null,
-    total.predicted ? t("abitur.total.prognosis") : t("abitur.total.result"),
+    grade || failed
+      ? total.predicted
+        ? t("abitur.total.prognosis")
+        : t("abitur.total.result")
+      : null,
   ]
     .filter(Boolean)
     .join(", ");
@@ -73,15 +77,17 @@ export const TotalCard = ({ evaluation }: { evaluation: AbiturEvaluation }) => {
             </Text>
           )}
         </View>
-        <Chip
-          label={
-            total.predicted
-              ? t("abitur.total.prognosis")
-              : t("abitur.total.result")
-          }
-          tone={total.predicted ? "accent" : "success"}
-          size="medium"
-        />
+        {grade || failed ? (
+          <Chip
+            label={
+              total.predicted
+                ? t("abitur.total.prognosis")
+                : t("abitur.total.result")
+            }
+            tone={total.predicted ? "accent" : "success"}
+            size="medium"
+          />
+        ) : null}
       </View>
       <View style={[styles.divider, { backgroundColor: colors.separator }]} />
       <View style={[styles.figures, stacked && styles.figuresStacked]}>

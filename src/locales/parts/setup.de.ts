@@ -56,7 +56,7 @@ export const setupDE = {
     exportFailed: "Export fehlgeschlagen",
     importTitle: "Daten ersetzen?",
     importMessage:
-      "Backup vom {{date}}\n{{profile}}\n{{subjects}} Fächer, {{grades}} Noten, {{official}} Halbjahresergebnisse, {{exams}} Prüfungsergebnisse",
+      "Backup vom {{date}}\n{{profile}}\nFächer: {{subjects}}, Noten: {{grades}}, Halbjahresergebnisse: {{official}}, Prüfungsergebnisse: {{exams}}",
     importReplace: "Deine aktuellen Daten werden vollständig ersetzt.",
     importConfirm: "Ersetzen",
     restoreTitle: "Backup wiederherstellen?",
@@ -194,6 +194,12 @@ export const setupDE = {
       },
     },
     exams: {
+      levelsFirst:
+        "Wähle zuerst deine {{levels}}, dann kannst du sie hier zuordnen.",
+      lostTitle: "Prüfungsergebnis löschen?",
+      lostMessage:
+        "Diese Fächer sind dann keine Prüfungsfächer mehr, ihr Ergebnis wird gelöscht: {{subjects}}.",
+      lostConfirm: "Löschen und sichern",
       variant: "Prüfungsvariante",
       slots: "Prüfungsfächer",
       open: "Offen",

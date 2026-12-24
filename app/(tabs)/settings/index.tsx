@@ -155,7 +155,9 @@ export default function SettingsScreen() {
     ruleset,
     profile?.examVariantId,
   )?.components.filter(componentNeedsSubject);
-  const examCount = subjects.filter((subject) => subject.examSlot).length;
+  const examCount = subjects.filter((subject) =>
+    required?.some((component) => component.slot === subject.examSlot),
+  ).length;
   const elevated = subjects.filter((subject) => subject.level === "elevated");
 
   // Setup problems (wrong LK count, exam subjects) link to their flow.

@@ -35,7 +35,6 @@ import {
   listSubjects,
   replaceElevatedSubjects,
   replaceExamSlots,
-  setSubjectExamSlot,
   updateGrade,
   updateSortOrder,
   updateSubject,
@@ -55,6 +54,7 @@ import {
 import { defaultSubjectColor } from "@utils/subjectColor";
 
 import { defaultHalfYearsOf, requireRuleset } from "./domainAccess";
+import { useExamStore } from "./examStore";
 import { useProfileStore } from "./profileStore";
 
 type Part = "subjects" | "courses" | "grades";
@@ -87,17 +87,18 @@ interface CourseState {
     options?: { elevatedKeys?: readonly string[] },
   ) => Promise<SubjectRecord[]>;
   updateSubject: (id: string, patch: SubjectPatch) => Promise<void>;
-  /** Deletes the subject with all its courses and grades. */
+  /** Deletes the subject with its courses, grades and exam result. */
   removeSubject: (id: string) => Promise<void>;
   reorderSubjects: (orderedIds: readonly string[]) => Promise<void>;
   /** Sets "elevated" for exactly these subjects, "basic" for all others. */
   setElevatedSubjects: (subjectIds: readonly string[]) => Promise<void>;
-  /** Replaces all exam slot assignments (unlisted slots become empty). */
+  /**
+   * Replaces all exam slot assignments (unlisted slots become empty). Exam
+   * results move with their subjects.
+   */
   assignExamSlots: (
     assignment: Partial<Record<ExamSlot, string | null>>,
   ) => Promise<void>;
-  /** Moves one slot to a subject (or clears its slot with null). */
-  setExamSlot: (subjectId: string, slot: ExamSlot | null) => Promise<void>;
   /** Share of Klausuren in the half-year prognosis, 0..100. */
   setExamWeight: (subjectId: string, percent: number) => Promise<void>;
   /** The same share for every subject. */
@@ -349,7 +350,7 @@ export const useCourseStore = create<CourseState>()((set, get) => {
 
     removeSubject: async (id) => {
       await writeTransaction((db) => deleteSubject(db, id));
-      await refresh(ALL_PARTS);
+      await Promise.all([refresh(ALL_PARTS), useExamStore.getState().load()]);
     },
 
     reorderSubjects: async (orderedIds) => {
@@ -384,14 +385,10 @@ export const useCourseStore = create<CourseState>()((set, get) => {
         used.add(subjectId);
       }
       await writeTransaction((db) => replaceExamSlots(db, assignment));
-      await refresh(["subjects"]);
-    },
-
-    setExamSlot: async (subjectId, slot) => {
-      assertSubject(subjectId);
-      if (slot !== null) assertExamSlot(slot);
-      await writeTransaction((db) => setSubjectExamSlot(db, subjectId, slot));
-      await refresh(["subjects"]);
+      await Promise.all([
+        refresh(["subjects"]),
+        useExamStore.getState().load(),
+      ]);
     },
 
     setExamWeight: async (subjectId, percent) => {

@@ -18,6 +18,7 @@ export const overviewEN = {
       setMessage: "Then you can see how many points you still need.",
       title: "Goal {{grade}}",
       titleMissing: "Goal {{grade}} · {{points}} points to go",
+      titleReachedPredicted: "Goal {{grade}} reached in the prognosis",
       titleReached: "Goal {{grade}} reached",
       titleUnreachable: "Goal {{grade}} out of reach",
       needAverage:
@@ -150,6 +151,8 @@ export const overviewEN = {
       extraSlots: "counts as {{count}} courses",
       assumptions: "Assumptions",
       changed: "Block I now {{points}} points ({{delta}})",
+      nowFailed: "This way you do not pass the Abitur",
+      nowFailedHint: "“Automatic” counts the course as before.",
       unchanged: "Block I stays at {{points}} points",
     },
     cell: {
@@ -213,6 +216,8 @@ export const overviewEN = {
     title: "Exam",
     main: "Result",
     oral: "Additional oral exam",
+    oralNeedsMain: "Counts once the result above is entered.",
+    partOpen: "While one part is missing, AbiApp assumes the same points.",
     oralHint: "It is combined with the result using your state's formula.",
     factor: "counts {{factor}} times",
     noValue: "No result yet",

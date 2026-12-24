@@ -259,6 +259,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: 12,
     minHeight: 48,
     paddingVertical: 8,

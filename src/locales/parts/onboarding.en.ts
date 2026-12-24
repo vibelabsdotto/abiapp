@@ -154,7 +154,7 @@ export const onboardingEN = {
       title: "Which results do you already have?",
       intro: "Type in the points from your report cards.",
       count: "{{count}} of {{total}} entered",
-      grade: "Forecast {{grade}}",
+      grade: "Prognosis {{grade}}",
       later: "Enter later",
     },
     accent: {

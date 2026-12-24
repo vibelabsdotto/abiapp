@@ -251,7 +251,13 @@ export const MatrixLegend = () => {
     <View style={styles.legend}>
       <View style={styles.legendItem}>
         <View
-          style={[styles.legendSwatch, { backgroundColor: colors.background }]}
+          style={[
+            styles.legendSwatch,
+            {
+              backgroundColor: colors.background,
+              borderColor: colors.textTertiary,
+            },
+          ]}
         />
         <Text style={[Type.caption1, { color: colors.textSecondary }]}>
           {t("abitur.blockI.legend.included")}
@@ -410,6 +416,7 @@ const styles = StyleSheet.create({
     width: 18,
     height: 14,
     borderRadius: 4,
+    borderWidth: 1,
   },
   legendPin: {
     width: 10,

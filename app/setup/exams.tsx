@@ -1,6 +1,8 @@
 // Settings → Prüfungsvariante und Prüfungsfächer (same picker as onboarding).
 
 import React, { useState } from "react";
+import { Alert } from "react-native";
+import { useRouter } from "expo-router";
 
 import { ScreenLayout } from "@components/common/ScreenLayout";
 import { ExamPicker, showError, showSuccess } from "@components/setup";
@@ -11,11 +13,29 @@ import { useTranslation } from "@locales/index";
 
 export default function SetupExamsScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const draft = useExamsDraft();
   const { cancel, closeAfterSave, closing } = useEditorClose(draft.dirty);
   const [saving, setSaving] = useState(false);
 
-  const save = async () => {
+  const save = async (confirmed = false) => {
+    if (!confirmed && draft.lostResults.length > 0) {
+      Alert.alert(
+        t("setup.exams.lostTitle"),
+        t("setup.exams.lostMessage", {
+          subjects: draft.lostResults.join(", "),
+        }),
+        [
+          { text: t("editor.cancel"), style: "cancel" },
+          {
+            text: t("setup.exams.lostConfirm"),
+            style: "destructive",
+            onPress: () => void save(true),
+          },
+        ],
+      );
+      return;
+    }
     setSaving(true);
     try {
       await draft.save();
@@ -49,6 +69,7 @@ export default function SetupExamsScreen() {
             issues={draft.issues}
             assignedCount={draft.assignedCount}
             requiredCount={draft.requiredCount}
+            onOpenLevels={() => router.push("/setup/levels")}
           />
         ) : null}
       </ScreenLayout>

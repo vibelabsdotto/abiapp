@@ -3,7 +3,7 @@
 export const subjectsEN = {
   subjects: {
     title: "Subjects",
-    halfYearPicker: "Semester",
+    halfYearPicker: "Half-year",
     common: {
       cancel: "Cancel",
       save: "Save",
@@ -41,8 +41,8 @@ export const subjectsEN = {
     },
     menu: {
       addGrade: "Add grade",
-      setResult: "Enter semester result",
-      setTarget: "Set semester goal",
+      setResult: "Enter half-year result",
+      setTarget: "Set half-year goal",
       edit: "Edit subject",
       remove: "Remove subject",
       markTaken: "Mark as taken",
@@ -53,11 +53,11 @@ export const subjectsEN = {
     remove: {
       title: "Remove {{name}}?",
       message:
-        "All semester results and goals of this subject will be deleted.",
+        "All half-year results and goals of this subject will be deleted.",
       messageGrades: {
-        one: "The grade, all semester results and goals of this subject will be deleted.",
+        one: "The grade, all half-year results and goals of this subject will be deleted.",
         other:
-          "All {{count}} grades, semester results and goals of this subject will be deleted.",
+          "All {{count}} grades, half-year results and goals of this subject will be deleted.",
       },
       messageEmpty: "This subject has no entries yet.",
       confirm: "Remove",
@@ -67,7 +67,7 @@ export const subjectsEN = {
       notFoundTitle: "Subject not found",
       notFoundMessage: "You may have just removed it.",
       back: "Show subjects",
-      resultLabel: "Semester result {{halfYear}}",
+      resultLabel: "Half-year result {{halfYear}}",
       source: {
         official: "Official half-year result from your report card",
         settled: {
@@ -100,14 +100,14 @@ export const subjectsEN = {
       examShare: "Exams count {{percent}} %, other grades {{rest}} %.",
       history: "History",
       historyFooter:
-        "Tap a semester to open it. Faded values do not count in Block I.",
+        "Tap a half-year to open it. Faded values do not count in Block I.",
       historyIncluded: "counted",
       historyNotIncluded: "not counted",
       historyNotTaken: "not taken",
       historyA11y: "{{halfYear}}, {{value}}, {{status}}",
     },
     goal: {
-      set: "Set semester goal",
+      set: "Set half-year goal",
       setHint: "Then you see what you need in the next exam.",
       title: "Goal {{points}}",
       current: "now {{value}}",
@@ -127,21 +127,21 @@ export const subjectsEN = {
     },
     inclusion: {
       title: "Block I",
-      count: "{{count}} of {{total}} semesters counted in Block I.",
-      all: "All {{total}} semesters counted in Block I.",
-      none: "No semester counted in Block I.",
+      count: "{{count}} of {{total}} half-years counted in Block I.",
+      all: "All {{total}} half-years counted in Block I.",
+      none: "No half-year counted in Block I.",
       selectedIn: "{{halfYear}} counts.",
       selectedOut: "{{halfYear}} does not count.",
       selectedNotTaken: "{{halfYear}} is not taken.",
       mandatory: {
-        one: "{{count}} semester is mandatory ({{reason}}).",
-        other: "{{count}} semesters are mandatory ({{reason}}).",
+        one: "{{count}} half-year is mandatory ({{reason}}).",
+        other: "{{count}} half-years are mandatory ({{reason}}).",
       },
       weighted: "Counts {{factor}} times ({{level}}).",
       weightedPlain: "Counts {{factor}} times.",
       manual: {
-        one: "You set {{count}} semester yourself.",
-        other: "You set {{count}} semesters yourself.",
+        one: "You set {{count}} half-year yourself.",
+        other: "You set {{count}} half-years yourself.",
       },
       predicted: "The selection uses prognoses and may change with new grades.",
       unavailable: "Block I inclusion cannot be calculated right now.",
@@ -200,17 +200,17 @@ export const subjectsEN = {
       delete: "Delete grade",
     },
     courseResult: {
-      title: "Semester result",
+      title: "Half-year result",
       titleResult: "Result",
-      titleTarget: "Semester goal",
+      titleTarget: "Half-year goal",
       tabResult: "Result",
       tabTarget: "Goal",
       resultFooter:
         "The points from your report card replace the prognosis from your grades.",
       prognosis: "Prognosis from your grades: {{value}}, counts as {{points}}.",
-      noPrognosis: "You have not entered any grades for this semester yet.",
+      noPrognosis: "You have not entered any grades for this half-year yet.",
       settled:
-        "This semester is over. Without an entry, the average of your grades counts: {{value}}, so {{points}}.",
+        "This half-year is over. Without an entry, the average of your grades counts: {{value}}, so {{points}}.",
       removeResult: "Remove result",
       targetTopic: "What the goal does",
       targetFooter:
@@ -243,17 +243,18 @@ export const subjectsEN = {
       tagsFooter:
         "Properties decide which rules apply to the subject, such as requirements for foreign languages.",
       tagsRequired: "Choose at least one property.",
+      nameTaken: "You already have “{{name}}”.",
       suggested: "Area and properties match the name. You can change them.",
       level: "Level",
       levelNotAllowed: "{{name}} is not offered as {{level}} in {{state}}.",
-      halfYears: "Semesters taken",
+      halfYears: "Half-years taken",
       halfYearsFooter:
-        "Semesters not taken do not count. Their grades stay saved.",
+        "Half-years not taken do not count. Their grades stay saved.",
       halfYearHasData: "has entries",
       examWeight: "Exam share",
       examWeightFooter:
         "{{exam}} % exams, {{other}} % other grades. Default per the rules: {{default}} %.",
-      color: "Color",
+      color: "Colour",
       colorAuto: "Automatic",
       colorNone: "None",
       colorFooter: "The colour only appears on this subject.",

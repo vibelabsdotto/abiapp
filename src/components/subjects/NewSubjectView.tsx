@@ -220,6 +220,7 @@ const CustomSubjectForm = ({ ruleset }: { ruleset: RulesetSummary | null }) => {
   const { t } = useTranslation();
   const colors = useThemeStore((state) => state.colors);
   const addSubject = useCourseStore((state) => state.addSubject);
+  const subjects = useCourseStore((state) => state.subjects);
   const [name, setName] = useState("");
   const [field, setField] = useState<SubjectField>("other");
   const [tags, setTags] = useState<SubjectTag[]>(["other"]);
@@ -263,7 +264,11 @@ const CustomSubjectForm = ({ ruleset }: { ruleset: RulesetSummary | null }) => {
     );
   };
 
-  const valid = name.trim().length > 0 && tags.length > 0;
+  const sameName = subjects.some(
+    (subject) =>
+      subject.name.trim().toLowerCase() === name.trim().toLowerCase(),
+  );
+  const valid = name.trim().length > 0 && tags.length > 0 && !sameName;
 
   const save = async () => {
     if (!valid || saving) return;
@@ -302,7 +307,14 @@ const CustomSubjectForm = ({ ruleset }: { ruleset: RulesetSummary | null }) => {
         saveDisabled={!valid || saving}
       />
       <EditorScroll>
-        <Section title={t("subjects.subjectEditor.name")}>
+        <Section
+          title={t("subjects.subjectEditor.name")}
+          footer={
+            sameName
+              ? t("subjects.subjectEditor.nameTaken", { name: name.trim() })
+              : undefined
+          }
+        >
           <FormTextInput
             value={name}
             onChangeText={changeName}

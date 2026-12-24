@@ -13,6 +13,7 @@ import {
   SubjectAvatar,
 } from "@components/ui";
 import type { CourseValue, RulesetSummary } from "@domain/model";
+import { useExamSlotOf } from "@hooks/useRuleset";
 import { useTranslation } from "@locales/index";
 import type { SubjectRecord } from "@services/database";
 import { useThemeStore } from "@stores/themeStore";
@@ -36,6 +37,7 @@ export const CurrentHalfYear = ({
 }: CurrentHalfYearProps) => {
   const colors = useThemeStore((state) => state.colors);
   const { t } = useTranslation();
+  const slotOf = useExamSlotOf();
   const name = ruleset.halfYears[halfYear] ?? "";
 
   const rows = subjects
@@ -50,7 +52,8 @@ export const CurrentHalfYear = ({
 
   return (
     <Section
-      title={t("home.current.title", { name })}
+      // "3. Kurshalbjahr" already says what it is.
+      title={/halbjahr/i.test(name) ? name : t("home.current.title", { name })}
       action={{
         title: t("home.current.all"),
         onPress: () => router.navigate("/subjects"),
@@ -77,7 +80,7 @@ export const CurrentHalfYear = ({
               />
             }
             badges={
-              subject.level === "elevated" || subject.examSlot ? (
+              subject.level === "elevated" || slotOf(subject) ? (
                 <>
                   {subject.level === "elevated" ? (
                     <Chip
@@ -86,8 +89,8 @@ export const CurrentHalfYear = ({
                       accessibilityLabel={ruleset.levelNames.elevated.name}
                     />
                   ) : null}
-                  {subject.examSlot ? (
-                    <Chip label={subject.examSlot} tone="outline" />
+                  {slotOf(subject) ? (
+                    <Chip label={slotOf(subject) ?? ""} tone="outline" />
                   ) : null}
                 </>
               ) : undefined

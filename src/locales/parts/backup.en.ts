@@ -42,7 +42,7 @@ export const backupEN = {
     conflictMessage:
       "Since the last sync, something changed here and in {{cloud}}.\n\n{{local}}\n\n{{remote}}\n\nThe device whose data is replaced keeps it as a safety copy.",
     conflictSide:
-      "{{label}}\n{{date}} · {{subjects}} subjects, {{grades}} grades",
+      "{{label}}\n{{date}} · subjects: {{subjects}}, grades: {{grades}}",
     conflictRemoteLabel: "{{cloud}}, from {{device}}",
     keepLocal: "Keep {{device}}",
     takeRemote: "Use the {{cloud}} data",
@@ -69,7 +69,7 @@ export const backupEN = {
     offer: {
       title: "Backup found in your {{cloud}}",
       saved: "Saved {{date}} from {{device}}",
-      contents: "{{profile}} · {{subjects}} subjects, {{grades}} grades",
+      contents: "{{profile}} · subjects: {{subjects}}, grades: {{grades}}",
       restore: "Restore",
       decline: "Start fresh",
       done: "Backup restored",

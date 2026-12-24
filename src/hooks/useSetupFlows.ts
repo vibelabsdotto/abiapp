@@ -22,6 +22,7 @@ import { t } from "@locales/index";
 import type { SubjectRecord } from "@services/database";
 import { subjectsWithData, useCourseStore } from "@stores/courseStore";
 import { componentNeedsSubject, tryDomain } from "@stores/domainAccess";
+import { useExamStore } from "@stores/examStore";
 import { useProfileStore } from "@stores/profileStore";
 import {
   assignExamSlots,
@@ -31,6 +32,7 @@ import {
 
 import { useEngineInput } from "./useEvaluation";
 import { useRuleset } from "./useRuleset";
+import { moveExamResults } from "@utils/examResults";
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -476,6 +478,7 @@ export function useExamsDraft() {
       profile?.examVariantId ?? ruleset?.examVariants[0]?.id ?? null;
     return { assignment, variantId };
   });
+  const results = useExamStore((state) => state.results);
   const [variantId, setVariantId] = useState<string | null>(initial.variantId);
   const [assignment, setAssignment] = useState<ExamAssignment>(
     initial.assignment,
@@ -547,17 +550,25 @@ export function useExamsDraft() {
 
   const dirty = useMemo(() => {
     if ((variant?.id ?? null) !== initial.variantId) return true;
-    const slots = new Set([
-      ...Object.keys(effective),
-      ...Object.keys(initial.assignment),
-    ]) as Set<ExamSlot>;
-    for (const slot of slots) {
+    // Slots the variant does not have are no change by the student.
+    for (const { slot } of required) {
       if ((effective[slot] ?? null) !== (initial.assignment[slot] ?? null)) {
         return true;
       }
     }
     return false;
-  }, [effective, initial, variant]);
+  }, [effective, initial, required, variant]);
+
+  /** Names of the subjects whose exam result would be deleted. */
+  const lostResults = useMemo(() => {
+    const { lost } = moveExamResults(results, initial.assignment, effective);
+    return lost.map((result) => {
+      const subject = subjects.find(
+        (item) => item.id === initial.assignment[result.slot],
+      );
+      return subject?.name ?? result.slot;
+    });
+  }, [effective, initial, results, subjects]);
 
   const save = useCallback(
     () => assignExamSlots(effective, variant?.id ?? null),
@@ -579,6 +590,7 @@ export function useExamsDraft() {
     isComplete,
     canSave: !hasErrors,
     canContinue: isComplete && !hasErrors,
+    lostResults,
     dirty,
     save,
   };

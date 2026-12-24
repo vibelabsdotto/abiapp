@@ -87,7 +87,7 @@ export const FontScale = {
    */
   heading: 1.6,
   /** Dense grids with fixed cell widths (Block I matrix). */
-  grid: 1.25,
+  grid: 1.15,
 } as const;
 
 /**

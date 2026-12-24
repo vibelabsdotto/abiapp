@@ -51,7 +51,13 @@ export const GoalLine = ({
     tone = colors.error;
   } else if (analysis.missingPoints === 0 && totalPoints !== null) {
     const buffer = totalPoints - analysis.requiredTotal;
-    title = t("home.goal.titleReached", { grade });
+    // Open courses or exams left: reached only as a prognosis.
+    title = t(
+      analysis.requiredAverageOpen !== null
+        ? "home.goal.titleReachedPredicted"
+        : "home.goal.titleReached",
+      { grade },
+    );
     tone = colors.success;
     message = [
       buffer > 0

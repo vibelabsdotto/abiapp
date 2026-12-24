@@ -359,7 +359,9 @@ export default function GradeEditorScreen() {
             />
           )}
           <View style={styles.weightRow}>
-            <Text style={[Type.body, styles.flex, { color: colors.text }]}>
+            <Text
+              style={[Type.body, styles.weightLabel, { color: colors.text }]}
+            >
               {t("subjects.gradeEditor.weight")}
             </Text>
             <SegmentedControl<number>
@@ -408,13 +410,18 @@ const styles = StyleSheet.create({
   weightRow: {
     flexDirection: "row",
     alignItems: "center",
+    // Large text: the control moves below its label instead of breaking it.
+    flexWrap: "wrap",
     gap: 12,
     minHeight: 48,
     paddingVertical: 8,
     paddingHorizontal: 16,
   },
+  weightLabel: {
+    flexGrow: 1,
+  },
   weightControl: {
-    width: 180,
+    width: 200,
     alignSelf: "center",
   },
 });

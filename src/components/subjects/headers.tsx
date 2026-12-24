@@ -12,7 +12,7 @@ import {
 
 import { SegmentedControl, SubjectAvatar } from "@components/ui";
 import { useTranslation } from "@locales/index";
-import { useShortHalfYear } from "@hooks/useRuleset";
+import { useExamSlotOf, useShortHalfYear } from "@hooks/useRuleset";
 import type { SubjectRecord } from "@services/database";
 import { useThemeStore } from "@stores/themeStore";
 import { Type } from "@constants/typography";
@@ -94,7 +94,8 @@ export const SubjectHeader = ({
   levelName: string | null;
 }) => {
   const colors = useThemeStore((state) => state.colors);
-  const line = [levelName, subject.examSlot].filter(Boolean).join(" · ");
+  const examSlot = useExamSlotOf()(subject);
+  const line = [levelName, examSlot].filter(Boolean).join(" · ");
   return (
     <View style={styles.header}>
       <SubjectAvatar
@@ -111,7 +112,6 @@ export const SubjectHeader = ({
             styles.headerLine,
             { color: colors.textSecondary },
           ]}
-          numberOfLines={2}
         >
           {line}
         </Text>

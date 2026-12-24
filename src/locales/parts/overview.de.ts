@@ -19,6 +19,7 @@ export const overviewDE = {
       setMessage: "Dann siehst du, wie viele Punkte dir noch fehlen.",
       title: "Ziel {{grade}}",
       titleMissing: "Ziel {{grade}} · noch {{points}} Punkte",
+      titleReachedPredicted: "Ziel {{grade}} laut Prognose erreicht",
       titleReached: "Ziel {{grade}} erreicht",
       titleUnreachable: "Ziel {{grade}} nicht mehr erreichbar",
       needAverage:
@@ -152,6 +153,8 @@ export const overviewDE = {
       extraSlots: "zählt wie {{count}} Kurse",
       assumptions: "Annahmen",
       changed: "Block I jetzt {{points}} Punkte ({{delta}})",
+      nowFailed: "So ist das Abitur nicht bestanden",
+      nowFailedHint: "Mit „Automatisch“ zählt der Kurs wieder wie vorher.",
       unchanged: "Block I bleibt bei {{points}} Punkten",
     },
     cell: {
@@ -215,6 +218,9 @@ export const overviewDE = {
     title: "Prüfung",
     main: "Ergebnis",
     oral: "Zusätzliche mündliche Prüfung",
+    oralNeedsMain: "Zählt, sobald oben das Ergebnis eingetragen ist.",
+    partOpen:
+      "Solange ein Teil fehlt, rechnet AbiApp ihn mit denselben Punkten.",
     oralHint:
       "Sie wird nach der Formel deines Bundeslandes mit dem Ergebnis verrechnet.",
     factor: "zählt {{factor}}-fach",

@@ -56,7 +56,7 @@ export const setupEN = {
     exportFailed: "Export failed",
     importTitle: "Replace your data?",
     importMessage:
-      "Backup from {{date}}\n{{profile}}\n{{subjects}} subjects, {{grades}} grades, {{official}} half-year results, {{exams}} exam results",
+      "Backup from {{date}}\n{{profile}}\nSubjects: {{subjects}}, grades: {{grades}}, half-year results: {{official}}, exam results: {{exams}}",
     importReplace: "Your current data will be replaced completely.",
     importConfirm: "Replace",
     restoreTitle: "Restore backup?",
@@ -194,6 +194,12 @@ export const setupEN = {
       },
     },
     exams: {
+      levelsFirst:
+        "Choose your {{levels}} first, then you can assign them here.",
+      lostTitle: "Delete exam result?",
+      lostMessage:
+        "These subjects are no longer exam subjects and lose their result: {{subjects}}.",
+      lostConfirm: "Delete and save",
       variant: "Exam variant",
       slots: "Exam subjects",
       open: "Open",
