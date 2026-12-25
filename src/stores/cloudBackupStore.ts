@@ -17,7 +17,6 @@ export type CloudStatus =
   | "syncing"
   | "synced"
   | "off"
-  | "noAccount"
   | "unsupported"
   | "tooLarge"
   | "tooNew"
@@ -70,6 +69,8 @@ interface PersistedCloudState {
 
 interface CloudBackupState extends PersistedCloudState {
   status: CloudStatus;
+  /** The system confirms the cloud (CloudProvider.confirmed). */
+  confirmed: boolean;
   errorMessage: string | null;
   conflict: ConflictInfo | null;
   restoreOffer: (SnapshotInfo & { revision: string }) | null;
@@ -94,6 +95,7 @@ export const useCloudBackupStore = create<CloudBackupState>()(
     (): CloudBackupState => ({
       ...PERSISTED_DEFAULTS,
       status: "unknown",
+      confirmed: false,
       errorMessage: null,
       conflict: null,
       restoreOffer: null,

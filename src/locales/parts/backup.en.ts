@@ -6,11 +6,11 @@ export const backupEN = {
     info: "AbiApp backs up your subjects, grades and exams to your iCloud automatically. On your iPad or a new iPhone with the same Apple Account they show up by themselves. The backup lives only in your iCloud account, not with us. If you turn it off, the last copy stays in iCloud.",
     status: {
       synced: "Last backup: {{time}}",
+      handedOver: "Handed to {{cloud}}: {{time}}",
       never: "Not backed up yet",
       unknown: "Checking …",
       syncing: "Syncing …",
       off: "Off",
-      noAccount: "Not signed in to iCloud",
       unsupported: "Not available",
       tooLarge: "Too much data for {{cloud}}",
       tooNew: "Backup from a newer app version",
@@ -18,8 +18,8 @@ export const backupEN = {
       error: "Backup failed",
     },
     footer: {
-      noAccount:
-        "Sign in with your Apple Account in the iOS Settings and turn on iCloud; AbiApp then backs up by itself.",
+      handedOver:
+        "iOS transfers the backup by itself when this device is signed in to iCloud with your Apple Account.",
       tooLarge:
         "Export a backup file so your data also lives outside this device.",
       tooNew:

@@ -20,8 +20,6 @@ export type CloudProviderId = "icloud" | "devFolder";
 
 export type CloudAvailability =
   | "available"
-  /** Not signed in to iCloud (or iCloud off for this device). */
-  | "noAccount"
   /** No provider on this platform/build. */
   | "unsupported";
 
@@ -35,6 +33,8 @@ export type CloudChangeReason =
 export interface CloudProvider {
   id: CloudProviderId;
   availability(): CloudAvailability;
+  /** True when the system confirms that the copy leaves this device. */
+  confirmed(): boolean;
   read(): Promise<string | null>;
   write(json: string): Promise<CloudWriteResult>;
   remove(): Promise<void>;
@@ -45,6 +45,11 @@ export interface CloudProvider {
 const SNAPSHOT_KEY = "abiapp.snapshot.v1";
 
 interface AbiappCloudNative {
+  /**
+   * ubiquityIdentityToken != nil. Despite the name this reports iCloud
+   * Drive access, not the account: false for signed-in users with Drive
+   * off (Apple QA1935). Never block the backup on it.
+   */
   isSignedIn(): boolean;
   synchronize(): boolean;
   getSnapshot(key: string): string | null;
@@ -68,7 +73,10 @@ const native =
 const icloud: CloudProvider | null = native
   ? {
       id: "icloud",
-      availability: () => (native.isSignedIn() ? "available" : "noAccount"),
+      // The key-value store accepts data without an account too and hands it
+      // to iCloud after sign-in; iOS has no way to ask for its account.
+      availability: () => "available",
+      confirmed: () => native.isSignedIn(),
       read: async () => {
         native.synchronize();
         try {
@@ -117,6 +125,7 @@ const devFolderFile = () =>
 const devFolder: CloudProvider = {
   id: "devFolder",
   availability: () => "available",
+  confirmed: () => true,
   read: async () => {
     const file = devFolderFile();
     return file.exists ? file.text() : null;
