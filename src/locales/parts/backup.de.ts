@@ -7,11 +7,11 @@ export const backupDE = {
     info: "AbiApp sichert deine Fächer, Noten und Prüfungen automatisch in deiner iCloud. Auf deinem iPad oder einem neuen iPhone mit demselben Apple-Account sind sie dann von selbst da. Die Sicherung liegt nur in deinem iCloud-Account, nicht bei uns. Schaltest du sie aus, bleibt die letzte Kopie in iCloud liegen.",
     status: {
       synced: "Zuletzt gesichert: {{time}}",
+      handedOver: "An {{cloud}} übergeben: {{time}}",
       never: "Noch nicht gesichert",
       unknown: "Wird geprüft …",
       syncing: "Wird abgeglichen …",
       off: "Aus",
-      noAccount: "Nicht bei iCloud angemeldet",
       unsupported: "Nicht verfügbar",
       tooLarge: "Zu viele Daten für {{cloud}}",
       tooNew: "Backup aus einer neueren App-Version",
@@ -19,8 +19,8 @@ export const backupDE = {
       error: "Sicherung fehlgeschlagen",
     },
     footer: {
-      noAccount:
-        "Melde dich in den iOS-Einstellungen mit deinem Apple-Account an und schalte iCloud ein, dann sichert AbiApp von selbst.",
+      handedOver:
+        "iOS überträgt die Sicherung von selbst, wenn du auf diesem Gerät mit deinem Apple-Account bei iCloud angemeldet bist.",
       tooLarge:
         "Exportiere ein Backup als Datei, damit deine Daten auch außerhalb des Geräts liegen.",
       tooNew:

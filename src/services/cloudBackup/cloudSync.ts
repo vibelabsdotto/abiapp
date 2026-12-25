@@ -346,9 +346,14 @@ async function runCheck(trigger: SyncTrigger): Promise<void> {
     return;
   }
   if (provider.availability() !== "available") {
-    store.setState({ status: "noAccount", conflict: null, restoreOffer: null });
+    store.setState({
+      status: "unsupported",
+      conflict: null,
+      restoreOffer: null,
+    });
     return;
   }
+  store.setState({ confirmed: provider.confirmed() });
   if (store.getState().status === "unknown")
     store.setState({ status: "syncing" });
   try {

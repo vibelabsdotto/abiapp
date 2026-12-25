@@ -43,7 +43,8 @@ Das Cloud-Backup nutzt den iCloud Key-Value-Store (`modules/abiapp-cloud`). `app
   - `vibe-release` sucht ein aktives App-Store-Profil, das jedes Entitlement aus `ios/AbiApp/AbiApp.entitlements` enthält, und findet dieses.
   - Fehlt es, legt `vibe-release` eines mit dem Namen `<bundle> AppStore <Datum>` an. Am selben Tag wie ein ungültiges gleichnamiges Profil scheitert das mit „Multiple profiles found with the name“. Dann das ungültige Profil löschen oder ein Profil unter anderem Namen anlegen.
 - **Bestehende Builds:** Build 23 ist schon signiert und von der Profiländerung nicht betroffen.
-- **Simulator / Dev-Client:** Lokal ohne Team signiert („Sign to Run Locally“). Der KVS läuft dort ohne Apple-Account nur lokal, die App zeigt „Nicht bei iCloud angemeldet“.
+- **Simulator / Dev-Client:** Lokal ohne Team signiert („Sign to Run Locally“). Der KVS läuft dort ohne Apple-Account nur lokal, die App zeigt „An iCloud übergeben“.
+- **Status:** `ubiquityIdentityToken` meldet iCloud Drive, nicht den Account (Apple QA1935), und ist bei ausgeschaltetem Drive leer. Die Sicherung hängt deshalb nicht daran; ohne Token steht „An iCloud übergeben“ statt „Zuletzt gesichert“.
 - **Prüfen nach dem Store-Build:** `codesign -d --entitlements - <App>.app` zeigt den KVS-Schlüssel mit `ZY92V7S3F6.com.max.mannstein.abisax`.
 
 ## Android Auto Backup

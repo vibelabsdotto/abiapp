@@ -31,12 +31,13 @@ import { useThemeStore } from "@stores/themeStore";
 import { cloudName, formatSyncTime } from "./format";
 import { promptConflict, restoreSafetyCopyInteractive } from "./prompts";
 
-const PROBLEMS: CloudStatus[] = ["noAccount", "tooLarge", "tooNew", "error"];
+const PROBLEMS: CloudStatus[] = ["tooLarge", "tooNew", "error"];
 
 export function CloudBackupSection() {
   const { t } = useTranslation();
   const colors = useThemeStore((state) => state.colors);
   const status = useCloudBackupStore((state) => state.status);
+  const confirmed = useCloudBackupStore((state) => state.confirmed);
   const enabled = useCloudBackupStore((state) => state.enabled);
   const lastSyncedAt = useCloudBackupStore((state) => state.lastSyncedAt);
   const errorMessage = useCloudBackupStore((state) => state.errorMessage);
@@ -67,9 +68,12 @@ export function CloudBackupSection() {
     switch (status) {
       case "synced":
         return lastSyncedAt
-          ? t("cloudBackup.status.synced", {
-              time: formatSyncTime(lastSyncedAt),
-            })
+          ? t(
+              confirmed
+                ? "cloudBackup.status.synced"
+                : "cloudBackup.status.handedOver",
+              { cloud, time: formatSyncTime(lastSyncedAt) },
+            )
           : t("cloudBackup.status.never");
       case "tooLarge":
         return t("cloudBackup.status.tooLarge", { cloud });
@@ -78,12 +82,16 @@ export function CloudBackupSection() {
     }
   })();
   const problem = enabled && PROBLEMS.includes(status);
-  const footer =
-    !enabled || !problem
-      ? undefined
-      : status === "error"
-        ? (errorMessage ?? undefined)
-        : t(`cloudBackup.footer.${status}`);
+  const footer = (() => {
+    if (!enabled) return undefined;
+    if (status === "error") return errorMessage ?? undefined;
+    if (status === "tooLarge" || status === "tooNew")
+      return t(`cloudBackup.footer.${status}`);
+    // iOS does not tell whether the account is there: name the condition.
+    return status === "synced" && !confirmed
+      ? t("cloudBackup.footer.handedOver")
+      : undefined;
+  })();
   const title = t("cloudBackup.title", { cloud });
 
   return (
