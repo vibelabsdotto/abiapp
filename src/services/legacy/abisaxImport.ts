@@ -23,7 +23,7 @@ import { defaultSubjectColor } from "@utils/subjectColor";
 const STATE: StateCode = "SN";
 
 /** `NotenTyp` of the old app (values as stored in GradeModel.Type). */
-const LEGACY_KIND = { klausur: 2, goal: 5, final: 6 } as const;
+const LEGACY_KIND = { lk: 1, klausur: 2, goal: 5, final: 6 } as const;
 
 export interface LegacySubjectRow {
   Name: string | null;
@@ -70,6 +70,71 @@ export interface LegacyRows {
   grades: LegacyGradeRow[];
   exams: LegacyExamRow[];
   goals: LegacyGoalRow[];
+}
+
+/** Tables of AbiSax 1.0.x (AbiSaxData001.db3), one HjFach per half-year. */
+export interface FirstVersionRows {
+  subjects: {
+    Id: number;
+    Name: string | null;
+    /** 1–4 */
+    Halbjahr: number | null;
+    Endnote: number | null;
+    IsLK: number | null;
+  }[];
+  grades: { FachId: number; Note: number | null; Typ: number | null }[];
+  exams: {
+    PrNummer: number | null;
+    Name: string | null;
+    NoteSchriftlich: number | null;
+    NoteMuendlich: number | null;
+    NachNoteMuendlich: number | null;
+  }[];
+}
+
+/**
+ * AbiSax 1.0.x → rows of 1.1. The old app moved them itself only when a new
+ * account was registered, so a direct update to 2.0 still finds them here.
+ * Grades carried no date.
+ */
+export function fromFirstVersion(rows: FirstVersionRows): LegacyRows {
+  const byId = new Map(rows.subjects.map((row) => [row.Id, row]));
+  // Written and oral exam grades are in PrFach; other kinds would point to
+  // the wrong subject, because PrFach counts its own ids.
+  const kinds: (number | null)[] = Object.values(LEGACY_KIND);
+  return {
+    subjects: rows.subjects.map((row) => ({
+      Name: row.Name,
+      Semester: row.Halbjahr,
+      FinalGrade: row.Endnote,
+      Goal: null,
+      IsAdvancedCourse: row.IsLK,
+    })),
+    grades: rows.grades.flatMap((row) => {
+      const subject = byId.get(row.FachId);
+      if (!subject || !kinds.includes(row.Typ)) return [];
+      return [
+        {
+          Grade: row.Note,
+          Type: row.Typ,
+          Semester: subject.Halbjahr,
+          SubjectName: subject.Name,
+          UpdatedSeconds: null,
+          DeletedAt: null,
+        },
+      ];
+    }),
+    exams: rows.exams.map((row) => ({
+      SubjectNumber: row.PrNummer,
+      IsPicked: row.Name ? 1 : 0,
+      Name: row.Name,
+      WrittenGrade: row.NoteSchriftlich,
+      OralGrade: row.NoteMuendlich,
+      AdditionalOralGrade: row.NachNoteMuendlich,
+      DeletedAt: null,
+    })),
+    goals: [],
+  };
 }
 
 /** Names of the old app that differ from the catalog. "Französich" sic. */

@@ -11,6 +11,7 @@ import {
 } from "@services/database/rows";
 
 import {
+  fromFirstVersion,
   guessAbiturYear,
   legacyToTables,
   summarizeLegacy,
@@ -343,5 +344,74 @@ describe("summarizeLegacy", () => {
 
   it("bietet eine leere alte App nicht an", () => {
     expect(summarizeLegacy(rows())).toBeNull();
+  });
+});
+
+describe("fromFirstVersion", () => {
+  const first = (Id: number, Name: string, Halbjahr: number, extra = {}) => ({
+    Id,
+    Name,
+    Halbjahr,
+    Endnote: null,
+    IsLK: 0,
+    ...extra,
+  });
+  const old = fromFirstVersion({
+    subjects: [
+      first(1, "Mathe", 1, { IsLK: 1, Endnote: 11 }),
+      first(2, "Mathe", 2, { IsLK: 1 }),
+      first(3, "Französich", 1),
+    ],
+    grades: [
+      { FachId: 1, Note: 12, Typ: 1 },
+      { FachId: 2, Note: 9, Typ: 2 },
+      { FachId: 3, Note: 0, Typ: 1 },
+      // Exam grade (written): FachId counts in PrFach, not in HjFach.
+      { FachId: 1, Note: 14, Typ: 3 },
+      { FachId: 99, Note: 5, Typ: 1 },
+    ],
+    exams: [
+      {
+        PrNummer: 1,
+        Name: "Mathe",
+        NoteSchriftlich: 13,
+        NoteMuendlich: null,
+        NachNoteMuendlich: 10,
+      },
+      {
+        PrNummer: 2,
+        Name: null,
+        NoteSchriftlich: null,
+        NoteMuendlich: null,
+        NachNoteMuendlich: null,
+      },
+    ],
+  });
+
+  it("übernimmt Fächer, Noten und Prüfungen aus AbiSax 1.0", () => {
+    const data = legacyToTables(old, 2027, NOW);
+    expect(issuesOf(data)).toEqual({ errors: [], warnings: [] });
+    const math = find(data, "Mathematik");
+    expect(math.row).toMatchObject({ level: "elevated", exam_slot: "P1" });
+    expect(math.courses[0]?.official_points).toBe(11);
+    expect(
+      math.grades.map((item) => [item.half_year, item.kind, item.points]),
+    ).toEqual([
+      [0, "other", 12],
+      [1, "exam", 9],
+    ]);
+    expect(find(data, "Französisch").grades).toHaveLength(1);
+    expect(data.exam_results).toMatchObject([
+      { slot: "P1", main_points: 13, oral_points: 10 },
+    ]);
+  });
+
+  it("bietet sie an, das Abiturjahr bleibt offen", () => {
+    expect(summarizeLegacy(old)).toEqual({
+      subjects: 2,
+      grades: 3,
+      results: 1,
+      abiturYear: null,
+    });
   });
 });

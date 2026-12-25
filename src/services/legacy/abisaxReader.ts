@@ -7,45 +7,62 @@ import { Directory, File, Paths } from "expo-file-system";
 import * as SQLite from "expo-sqlite";
 import { Platform } from "react-native";
 
-import type { LegacyRows } from "./abisaxImport";
+import {
+  fromFirstVersion,
+  summarizeLegacy,
+  type FirstVersionRows,
+  type LegacyRows,
+} from "./abisaxImport";
 
-const FILE_NAME = "AbiSaxData002.db3";
-/** Every database of the old app, 001 from its very first version. */
-const ALL_FILES = ["AbiSaxData001.db3", FILE_NAME];
 const SUFFIXES = ["", "-wal", "-shm"];
 
-/** .NET `FileSystem.AppDataDirectory`: files/ on Android, Library/ on iOS. */
-const legacyDirectory = (): Directory =>
-  Platform.OS === "ios"
-    ? new Directory(Paths.document.parentDirectory, "Library")
-    : Paths.document;
-
-/** Cheap check for the first frame of the welcome page. */
-export function hasLegacyDatabase(): boolean {
-  try {
-    return new File(legacyDirectory(), FILE_NAME).exists;
-  } catch {
-    return false;
-  }
+interface LegacyFile {
+  directory: Directory;
+  name: string;
 }
+
+/**
+ * Every database of the old app, the current one first. 1.1 kept 002 in
+ * .NET `AppDataDirectory` (files/ on Android, Library/ on iOS). 1.0.x wrote
+ * 001, on iOS into Documents/ (looked for in both). 1.1 emptied 001 only
+ * after a registration, so it can still hold the grades next to an empty 002.
+ */
+const legacyFiles = (): LegacyFile[] => {
+  const current = "AbiSaxData002.db3";
+  const first = "AbiSaxData001.db3";
+  if (Platform.OS !== "ios") {
+    return [current, first].map((name) => ({
+      directory: Paths.document,
+      name,
+    }));
+  }
+  const library = new Directory(Paths.document.parentDirectory, "Library");
+  return [
+    { directory: library, name: current },
+    { directory: Paths.document, name: first },
+    { directory: library, name: first },
+  ];
+};
+
+const exists = ({ directory, name }: LegacyFile): boolean =>
+  new File(directory, name).exists;
 
 /** SQLite takes a plain path, expo-file-system hands out file:// URIs. */
 const pathOf = (directory: Directory): string =>
   decodeURIComponent(directory.uri.replace(/^file:\/\//, ""));
 
-/** All rows worth importing; null without a database of the old app. */
-export async function readLegacyRows(): Promise<LegacyRows | null> {
-  if (!hasLegacyDatabase()) return null;
+/** The rows of one database of the old app, read from a copy. */
+async function readFile({ directory, name }: LegacyFile): Promise<LegacyRows> {
   const copy = new Directory(Paths.cache, "abisax-import");
   if (copy.exists) copy.delete();
   copy.create({ intermediates: true });
   try {
     for (const suffix of SUFFIXES) {
-      const file = new File(legacyDirectory(), FILE_NAME + suffix);
-      if (file.exists) await file.copy(new File(copy, FILE_NAME + suffix));
+      const file = new File(directory, name + suffix);
+      if (file.exists) await file.copy(new File(copy, name + suffix));
     }
     const db = await SQLite.openDatabaseAsync(
-      FILE_NAME,
+      name,
       { useNewConnection: true },
       pathOf(copy),
     );
@@ -61,6 +78,17 @@ export async function readLegacyRows(): Promise<LegacyRows | null> {
         tables.has(table)
           ? db.getAllAsync<Row>(`SELECT ${columns} FROM ${table} ORDER BY Id`)
           : Promise.resolve([]);
+      const firstVersion: FirstVersionRows = {
+        subjects: await read("HjFach", "Id, Name, Halbjahr, Endnote, IsLK"),
+        grades: await read("HJNote", "FachId, Note, Typ"),
+        exams: await read(
+          "PrFach",
+          'PrNummer, Name, NoteSchriftlich, "NoteMündlich" AS NoteMuendlich, "NachNoteMündlich" AS NachNoteMuendlich',
+        ),
+      };
+      if (firstVersion.subjects.length > 0) {
+        return fromFirstVersion(firstVersion);
+      }
       return {
         subjects: await read(
           "BlockOneSubjectModel",
@@ -88,11 +116,20 @@ export async function readLegacyRows(): Promise<LegacyRows | null> {
   }
 }
 
+/** The rows of the newest database that holds something, else null. */
+export async function readLegacyRows(): Promise<LegacyRows | null> {
+  for (const file of legacyFiles().filter(exists)) {
+    const rows = await readFile(file);
+    if (summarizeLegacy(rows)) return rows;
+  }
+  return null;
+}
+
 /** Part of "Alle Daten löschen": the old app's grades and account go too. */
 export function deleteLegacyDatabase(): void {
-  for (const name of ALL_FILES) {
+  for (const { directory, name } of legacyFiles()) {
     for (const suffix of SUFFIXES) {
-      const file = new File(legacyDirectory(), name + suffix);
+      const file = new File(directory, name + suffix);
       if (file.exists) file.delete();
     }
   }
