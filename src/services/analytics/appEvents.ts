@@ -27,6 +27,7 @@ export const ANALYTICS_EVENTS = {
   backupExported: "backup_exported",
   backupRestored: "backup_restored",
   dataDeleted: "data_deleted",
+  abisaxImported: "abisax_imported",
   cloudBackupApplied: "cloud_backup_applied",
   cloudBackupToggled: "cloud_backup_toggled",
   onboardingSource: "onboarding_source",
@@ -96,6 +97,8 @@ interface EventParams {
   backup_exported: undefined;
   backup_restored: undefined;
   data_deleted: undefined;
+  /** Take-over from AbiSax 1.x after the update (counts only). */
+  abisax_imported: { subject_count: number; grade_count: number };
   /** Data taken over from the cloud copy: automatically, after a conflict, on a fresh install, or back to the safety copy. */
   cloud_backup_applied: {
     source: "auto" | "conflict" | "offer" | "undo";

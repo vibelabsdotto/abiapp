@@ -2,6 +2,21 @@
 // {{cloud}} is the provider name ("iCloud", in dev builds "Testordner").
 
 export const backupDE = {
+  // After the update from AbiSax 1.x.
+  legacyImport: {
+    title: "Deine Noten aus AbiSax sind noch da",
+    contents:
+      "Fächer: {{subjects}}, Noten: {{grades}}, Halbjahresergebnisse: {{results}}",
+    year: "Wann machst du dein Abitur?",
+    take: "Übernehmen",
+    decline: "Neu einrichten",
+    done: "Daten aus AbiSax übernommen",
+    failed: "Übernehmen fehlgeschlagen",
+    declined: "Deine alten Noten bleiben gespeichert",
+    declinedText: "Du kannst sie später in den Einstellungen übernehmen.",
+    settingsRow: "Daten aus AbiSax übernehmen",
+    confirmTitle: "Daten aus AbiSax übernehmen?",
+  },
   cloudBackup: {
     title: "{{cloud}}-Backup",
     info: "AbiApp sichert deine Fächer, Noten und Prüfungen automatisch in deiner iCloud. Auf deinem iPad oder einem neuen iPhone mit demselben Apple-Account sind sie dann von selbst da. Die Sicherung liegt nur in deinem iCloud-Account, nicht bei uns. Schaltest du sie aus, bleibt die letzte Kopie in iCloud liegen.",

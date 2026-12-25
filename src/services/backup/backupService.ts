@@ -24,6 +24,7 @@ import {
   type TableRows,
 } from "@services/database";
 import { tryDomain } from "@stores/domainAccess";
+import { useLegacyImport } from "@stores/legacyImportStore";
 import { loadAllStores, resetAllStores } from "@stores/setupActions";
 
 import { validateBackup, type BackupIssue } from "./backupValidation";
@@ -242,9 +243,11 @@ export async function restoreBackup(
 /**
  * Empties every data table and resets the data stores and UI preferences.
  * Theme and language stay. Without a profile the app shows onboarding.
+ * The database AbiSax 1.x left behind goes too.
  */
 export async function deleteAllData(): Promise<void> {
   await writeTransaction((db) => clearAllTables(db));
+  useLegacyImport.getState().deleteAll();
   resetAllStores();
   track(ANALYTICS_EVENTS.dataDeleted);
 }

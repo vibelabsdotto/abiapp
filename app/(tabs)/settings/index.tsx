@@ -37,7 +37,11 @@ import {
   WandSparkles,
 } from "lucide-react-native";
 
-import { CloudBackupSection, confirmDeleteAllFinal } from "@components/backup";
+import {
+  CloudBackupSection,
+  confirmDeleteAllFinal,
+  takeOverLegacyInteractive,
+} from "@components/backup";
 import {
   NativeMenu,
   type NativeMenuAction,
@@ -91,6 +95,7 @@ import { afterDeleteAll } from "@services/cloudBackup/cloudSync";
 import { useCourseStore } from "@stores/courseStore";
 import { componentNeedsSubject } from "@stores/domainAccess";
 import { useLanguageStore } from "@stores/languageStore";
+import { useLegacyImport } from "@stores/legacyImportStore";
 import { usePreferencesStore } from "@stores/preferencesStore";
 import { useProfileStore } from "@stores/profileStore";
 import { useThemeStore } from "@stores/themeStore";
@@ -231,6 +236,7 @@ export default function SettingsScreen() {
     }
   };
 
+  const hasLegacyData = useLegacyImport((state) => state.found !== null);
   const handleImport = () => importBackupInteractive(locale);
 
   const handleDeleteAll = async () => {
@@ -468,6 +474,13 @@ export default function SettingsScreen() {
           leading={<SettingsIcon icon={Download} />}
           onPress={() => void handleImport()}
         />
+        {hasLegacyData ? (
+          <ListRow
+            title={t("legacyImport.settingsRow")}
+            leading={<SettingsIcon icon={History} />}
+            onPress={() => void takeOverLegacyInteractive()}
+          />
+        ) : null}
         <ListRow
           title={t("settings.deleteAll")}
           destructive

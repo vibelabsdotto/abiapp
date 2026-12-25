@@ -1,6 +1,20 @@
 // English strings for the cloud backup; keys follow backup.de.ts.
 
 export const backupEN = {
+  legacyImport: {
+    title: "Your grades from AbiSax are still here",
+    contents:
+      "Subjects: {{subjects}}, grades: {{grades}}, half-year results: {{results}}",
+    year: "When do you take your Abitur?",
+    take: "Take over",
+    decline: "Start fresh",
+    done: "Data from AbiSax taken over",
+    failed: "Taking over failed",
+    declined: "Your old grades stay saved",
+    declinedText: "You can take them over later in the settings.",
+    settingsRow: "Take over data from AbiSax",
+    confirmTitle: "Take over data from AbiSax?",
+  },
   cloudBackup: {
     title: "{{cloud}} backup",
     info: "AbiApp backs up your subjects, grades and exams to your iCloud automatically. On your iPad or a new iPhone with the same Apple Account they show up by themselves. The backup lives only in your iCloud account, not with us. If you turn it off, the last copy stays in iCloud.",

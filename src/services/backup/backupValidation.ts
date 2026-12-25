@@ -12,7 +12,7 @@ import {
   isStateCode,
   isSubjectField,
   isSubjectTag,
-} from "@services/database";
+} from "@services/database/types";
 
 export interface BackupIssue {
   code: string;

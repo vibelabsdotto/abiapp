@@ -30,7 +30,12 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
-import { CloudRestoreOffer, useCloudRestoreOffer } from "@components/backup";
+import {
+  CloudRestoreOffer,
+  LegacyOffer,
+  useCloudRestoreOffer,
+  useHasLegacyOffer,
+} from "@components/backup";
 import { Button } from "@components/common/Button";
 import { Type } from "@constants/typography";
 import { useTranslation } from "@locales/index";
@@ -72,12 +77,15 @@ const BEAT_KEYS: Record<IntroBeat, string> = {
 interface WelcomeViewProps {
   onStart: () => void;
   onRestore: () => void;
+  /** The data of AbiSax 1.x was taken over. */
+  onLegacyTaken: () => void;
   restoring?: boolean;
 }
 
 export const WelcomeView = ({
   onStart,
   onRestore,
+  onLegacyTaken,
   restoring = false,
 }: WelcomeViewProps) => {
   const colors = useThemeStore((state) => state.colors);
@@ -85,6 +93,7 @@ export const WelcomeView = ({
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const cloudOffer = useCloudRestoreOffer().offer;
+  const legacyOffer = useHasLegacyOffer();
   const [stage, setStage] = useState({ width: 0, height: 0 });
   const [beatIndex, setBeatIndex] = useState(0);
   const [focused, setFocused] = useState(true);
@@ -333,6 +342,8 @@ export const WelcomeView = ({
           // A backup in the student's own cloud comes first: restore it or
           // decline, then the normal start buttons return.
           <CloudRestoreOffer />
+        ) : legacyOffer ? (
+          <LegacyOffer onTaken={onLegacyTaken} />
         ) : (
           <>
             <Button

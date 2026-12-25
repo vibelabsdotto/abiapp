@@ -20,6 +20,7 @@ import * as SystemUI from "expo-system-ui";
 import { localDay } from "@services/clipping/clipping";
 import { initDatabase } from "@services/database/database";
 import { useLanguageStore } from "@stores/languageStore";
+import { useLegacyImport } from "@stores/legacyImportStore";
 import { useOnboardingStory } from "@stores/onboardingStory";
 import { usePreferencesStore } from "@stores/preferencesStore";
 import { loadAllStores } from "@stores/setupActions";
@@ -77,6 +78,10 @@ export const AppProvider = ({ children }: AppProviderProps) => {
       waitForHydration(useLanguageStore),
       waitForHydration(usePreferencesStore),
       waitForHydration(useOnboardingStory),
+      // Data of AbiSax 1.x after its update, for the welcome page.
+      waitForHydration(useLegacyImport).then(() =>
+        useLegacyImport.getState().load(),
+      ),
       // Data stores read SQLite, so they hydrate after the migrations.
       initDatabase().then(loadAllStores),
     ])
