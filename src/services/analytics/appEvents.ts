@@ -1,4 +1,4 @@
-// Product analytics events (GA4). Tracking must never delay or fail the
+// Product analytics events (OpenPanel and GA4). Tracking must never delay or fail the
 // action it describes.
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -8,12 +8,20 @@ import type { Answer, Question } from "@utils/onboardingStory";
 
 import {
   initializeAnalytics,
-  setUserProperty,
+  isAnalyticsEnabled,
+  resetAnalyticsId,
+  setAnalyticsEnabled,
+  setUserProperties,
   trackEvent,
   trackScreenView,
 } from "./analyticsService";
 
-export { initializeAnalytics };
+export {
+  initializeAnalytics,
+  isAnalyticsEnabled,
+  resetAnalyticsId,
+  setAnalyticsEnabled,
+};
 
 export const ANALYTICS_EVENTS = {
   onboardingCompleted: "onboarding_completed",
@@ -36,6 +44,8 @@ export const ANALYTICS_EVENTS = {
   clippingDismissed: "clipping_dismissed",
   engagementPromptShown: "engagement_prompt_shown",
   engagementPromptAction: "engagement_prompt_action",
+  abisaxNoticeShown: "abisax_notice_shown",
+  abisaxNoticeContinued: "abisax_notice_continued",
 } as const;
 
 type EventName = (typeof ANALYTICS_EVENTS)[keyof typeof ANALYTICS_EVENTS];
@@ -71,8 +81,8 @@ export type EngagementPromptAction =
 /**
  * The only parameters each event may send. Allowed: states, ruleset ids,
  * Abitur years, counts, half-year indices and enum values. Never points,
- * grades, goals, subject names or free text: these end up in Google
- * Analytics and in the store privacy labels.
+ * grades, goals, subject names or free text: these end up in OpenPanel,
+ * Google Analytics and in the store privacy labels.
  */
 interface EventParams {
   onboarding_completed: {
@@ -116,6 +126,9 @@ interface EventParams {
     prompt: EngagementPromptKind;
     action: EngagementPromptAction;
   };
+  /** "Deine alten Noten sind weg" after the update from AbiSax 1.x. */
+  abisax_notice_shown: undefined;
+  abisax_notice_continued: undefined;
 }
 
 type ParamArgs<E extends EventName> = EventParams[E] extends undefined
@@ -138,11 +151,11 @@ export function trackProfile(profile: {
   rulesetId: string;
   abiturYear: number;
 }): void {
-  void Promise.all([
-    setUserProperty("state", profile.state),
-    setUserProperty("ruleset_id", profile.rulesetId),
-    setUserProperty("abitur_year", String(profile.abiturYear)),
-  ]).catch(() => undefined);
+  void setUserProperties({
+    state: profile.state,
+    ruleset_id: profile.rulesetId,
+    abitur_year: String(profile.abiturYear),
+  }).catch(() => undefined);
 }
 
 /** Answer of a story question of the onboarding. */
@@ -158,7 +171,7 @@ export function trackAcquisitionSource(
   source: AcquisitionSource | "skipped",
 ): void {
   track(ANALYTICS_EVENTS.onboardingSource, { source });
-  void setUserProperty("acquisition_source", source).catch(() => undefined);
+  void setUserProperties({ acquisition_source: source }).catch(() => undefined);
 }
 
 const clippingShownThisSession = new Set<ClippingPlacement>();

@@ -1,11 +1,11 @@
 // Settings tab: profile and setup flows, goal, appearance, cloud backup,
-// data (backup file, import, delete all), feedback, clipping ("Mitmachen"), about and, in dev
+// data (backup file, import, usage statistics, delete all), feedback, clipping ("Mitmachen"), about and, in dev
 // builds, developer tools.
 // Every menu carries SF Symbols (NativeMenu adapter); destructive actions
 // ask natively first.
 
-import React, { useCallback, useEffect, useMemo } from "react";
-import { Linking, StyleSheet, Text, View } from "react-native";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Linking, StyleSheet, Switch, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import * as Application from "expo-application";
 import {
@@ -13,6 +13,7 @@ import {
   Banknote,
   BookOpenText,
   Calendar,
+  ChartNoAxesColumn,
   ChartPie,
   CodeXml,
   Download,
@@ -80,6 +81,8 @@ import { useTranslation } from "@locales/index";
 import { deleteAllData, exportBackup } from "@services/backup/backupService";
 import {
   ANALYTICS_EVENTS,
+  isAnalyticsEnabled,
+  setAnalyticsEnabled,
   track,
   trackClippingShown,
 } from "@services/analytics/appEvents";
@@ -97,7 +100,7 @@ import { useThemeStore } from "@stores/themeStore";
 import { ThemeMode, type LanguageMode } from "@apptypes/enums";
 
 const GITHUB_URL = "https://github.com/vibelabsdotto/abiapp";
-const PRIVACY_URL = "https://vibelabs.to/de/privacy";
+const PRIVACY_URL = "https://abi-app.io/datenschutz";
 const IMPRINT_URL = "https://vibelabs.to/de/imprint";
 
 const THEME_ICONS: Record<ThemeMode, MenuSymbol> = {
@@ -143,6 +146,7 @@ export default function SettingsScreen() {
   const { ruleset } = useRuleset();
   const { issues } = useSetupIssues();
   const past = usePastProgress();
+  const [usageStats, setUsageStats] = useState(isAnalyticsEnabled);
 
   const states = useMemo(() => listStates(), []);
   const stateName =
@@ -217,6 +221,11 @@ export default function SettingsScreen() {
     },
     [t],
   );
+
+  const handleUsageStats = (enabled: boolean) => {
+    setUsageStats(enabled);
+    void setAnalyticsEnabled(enabled);
+  };
 
   const openClipping = () => {
     track(ANALYTICS_EVENTS.clippingOpened, { placement: "settings" });
@@ -467,6 +476,19 @@ export default function SettingsScreen() {
           title={t("settings.importBackup")}
           leading={<SettingsIcon icon={Download} />}
           onPress={() => void handleImport()}
+        />
+        <ListRow
+          title={t("settings.usageStats")}
+          subtitle={t("settings.usageStatsSubtitle")}
+          leading={<SettingsIcon icon={ChartNoAxesColumn} />}
+          trailing={
+            <Switch
+              value={usageStats}
+              onValueChange={handleUsageStats}
+              trackColor={{ true: colors.accent }}
+              accessibilityLabel={t("settings.usageStats")}
+            />
+          }
         />
         <ListRow
           title={t("settings.deleteAll")}

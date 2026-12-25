@@ -19,6 +19,7 @@ import * as SystemUI from "expo-system-ui";
 
 import { localDay } from "@services/clipping/clipping";
 import { initDatabase } from "@services/database/database";
+import { loadAbiSaxNotice } from "@services/legacy/abisax";
 import { useLanguageStore } from "@stores/languageStore";
 import { useOnboardingStory } from "@stores/onboardingStory";
 import { usePreferencesStore } from "@stores/preferencesStore";
@@ -77,6 +78,7 @@ export const AppProvider = ({ children }: AppProviderProps) => {
       waitForHydration(useLanguageStore),
       waitForHydration(usePreferencesStore),
       waitForHydration(useOnboardingStory),
+      loadAbiSaxNotice(),
       // Data stores read SQLite, so they hydrate after the migrations.
       initDatabase().then(loadAllStores),
     ])

@@ -24,6 +24,15 @@ export const onboardingEN = {
       start: "Get started",
       restore: "Restore backup",
     },
+    abisax: {
+      title: "Sorry, your old grades are gone",
+      message:
+        "AbiSax is now AbiApp, rebuilt from scratch. Your grades did not move over. Enter them once more and you will see where you stand again.",
+      states: "Works for all 16 German states",
+      goal: "Shows what you still need for your goal",
+      account: "No account needed any more",
+      continue: "Set up the new app",
+    },
     demo: {
       german: "German",
       maths: "Maths",

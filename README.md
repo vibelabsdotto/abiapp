@@ -73,13 +73,16 @@ Firebase Analytics is enabled only when `GoogleService-Info.plist` and/or `googl
 
 ## Privacy
 
-All grades and settings are stored locally on the device (SQLite and AsyncStorage). The app sends no grades, subject names or other personal data anywhere. The official builds use three services:
+All grades and settings are stored locally on the device (SQLite and AsyncStorage). The app sends no grades, subject names or other personal data anywhere. The official builds use four services:
 
+- OpenPanel (our own server): the same usage events and screen views as Firebase, plus install, update, open and close of the app, with a random id per installation and device info (model, OS, language, time zone, app version).
 - Firebase Analytics: anonymous usage events and screen views with state, ruleset id, Abitur year, counts and enum values only (`src/services/analytics/appEvents.ts`), plus the device data Firebase collects itself.
 - VibeUpdate: on start and on return to the app, asks whether a newer version or release notes exist (platform, app id, version, build number, device language).
 - Featurama: only when you open "Feature requests"; loads the list and sends requests, votes and comments you write yourself, with a random voter id and device info (model, OS, screen, language, app version).
 
-Privacy policy: https://vibelabs.to/de/privacy
+"Usage statistics" in the settings turns OpenPanel and Firebase off on that device.
+
+Privacy policy: https://abi-app.io/datenschutz
 
 ## License
 

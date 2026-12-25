@@ -13,7 +13,11 @@ import { Directory, File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 
 import { getRulesetSummary } from "@domain/index";
-import { ANALYTICS_EVENTS, track } from "@services/analytics/appEvents";
+import {
+  ANALYTICS_EVENTS,
+  resetAnalyticsId,
+  track,
+} from "@services/analytics/appEvents";
 import {
   clearAllTables,
   getDatabase,
@@ -23,6 +27,7 @@ import {
   writeTransaction,
   type TableRows,
 } from "@services/database";
+import { deleteAbiSaxData } from "@services/legacy/abisax";
 import { tryDomain } from "@stores/domainAccess";
 import { loadAllStores, resetAllStores } from "@stores/setupActions";
 
@@ -241,10 +246,13 @@ export async function restoreBackup(
 
 /**
  * Empties every data table and resets the data stores and UI preferences.
- * Theme and language stay. Without a profile the app shows onboarding.
+ * Files AbiSax 1.x left behind go too. Theme, language and the choice about
+ * usage statistics stay. Without a profile the app shows onboarding.
  */
 export async function deleteAllData(): Promise<void> {
   await writeTransaction((db) => clearAllTables(db));
   resetAllStores();
+  deleteAbiSaxData();
   track(ANALYTICS_EVENTS.dataDeleted);
+  void resetAnalyticsId();
 }

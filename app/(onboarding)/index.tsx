@@ -1,19 +1,25 @@
 // Onboarding: welcome. "Backup wiederherstellen" replaces the data and
 // finishes the onboarding, so the app opens with the restored profile.
 // After a restart in the middle the flow continues where it was: the steps
-// up to there go back on the stack, with the welcome at its bottom.
+// up to there go back on the stack, with the welcome at its bottom. After an
+// update from AbiSax 1.x a notice about the old grades comes first, once.
 
 import React, { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 import { useNavigation, useRouter } from "expo-router";
 import { CommonActions } from "expo-router/react-navigation";
 
+import { AbiSaxNotice } from "@components/onboarding/AbiSaxNotice";
 import { WelcomeView } from "@components/onboarding/WelcomeView";
 import { routeOf } from "@components/onboarding/steps";
 import { importBackupInteractive } from "@components/setup";
 import { pastHalfYearsOf } from "@hooks/usePastResults";
 import { useProfileDraft } from "@hooks/useSetupDraft";
 import { useTranslation } from "@locales/index";
+import {
+  isAbiSaxNoticePending,
+  markAbiSaxNoticeSeen,
+} from "@services/legacy/abisax";
 import { useCourseStore } from "@stores/courseStore";
 import { useOnboardingStory } from "@stores/onboardingStory";
 import { useProfileStore } from "@stores/profileStore";
@@ -55,6 +61,7 @@ export default function OnboardingWelcomeScreen() {
   const colors = useThemeStore((state) => state.colors);
   const [restoring, setRestoring] = useState(false);
   const [resume] = useState(stepsToResume);
+  const [notice, setNotice] = useState(isAbiSaxNoticePending);
 
   useEffect(() => {
     resumed = true;
@@ -85,6 +92,17 @@ export default function OnboardingWelcomeScreen() {
 
   if (resume.length > 0) {
     return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+  }
+
+  if (notice) {
+    return (
+      <AbiSaxNotice
+        onContinue={() => {
+          markAbiSaxNoticeSeen();
+          setNotice(false);
+        }}
+      />
+    );
   }
 
   return (

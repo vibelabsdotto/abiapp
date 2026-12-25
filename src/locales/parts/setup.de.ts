@@ -51,8 +51,10 @@ export const setupDE = {
     exportBackup: "Backup exportieren",
     importBackup: "Backup importieren",
     deleteAll: "Alle Daten löschen",
+    usageStats: "Nutzungsstatistik",
+    usageStatsSubtitle: "Ohne Noten und Fächer",
     dataFooter:
-      "Das Backup ist eine Datei mit allen Fächern, Noten und Prüfungen. Speichere sie außerhalb der App, dann kannst du alles auf einem neuen Handy wiederherstellen.",
+      "Das Backup ist eine Datei mit allen Fächern, Noten und Prüfungen. Speichere sie außerhalb der App, dann kannst du alles auf einem neuen Handy wiederherstellen.\n\nDie Nutzungsstatistik zeigt uns, welche Teile der App du nutzt, damit wir sie verbessern. Deine Noten, Punkte und Fächer sind nie dabei.",
     exportFailed: "Export fehlgeschlagen",
     importTitle: "Daten ersetzen?",
     importMessage:
