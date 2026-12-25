@@ -101,7 +101,7 @@ async function readFile({ directory, name }: LegacyFile): Promise<LegacyRows> {
         ),
         exams: await read(
           "BlockTwoSubjectModel",
-          "SubjectNumber, IsPicked, Name, WrittenGrade, OralGrade, AdditionalOralGrade, COALESCE(DeletedAt, 0) > 0 AS DeletedAt",
+          "SubjectNumber, Name, WrittenGrade, OralGrade, AdditionalOralGrade, COALESCE(DeletedAt, 0) > 0 AS DeletedAt",
         ),
         goals: await read(
           "SubjectGoalModel",

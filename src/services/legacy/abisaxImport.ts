@@ -49,7 +49,7 @@ export interface LegacyGradeRow {
 export interface LegacyExamRow {
   /** 1–5 */
   SubjectNumber: number | null;
-  IsPicked: number | null;
+  /** Null while no subject is chosen. */
   Name: string | null;
   WrittenGrade: number | null;
   OralGrade: number | null;
@@ -126,7 +126,6 @@ export function fromFirstVersion(rows: FirstVersionRows): LegacyRows {
     }),
     exams: rows.exams.map((row) => ({
       SubjectNumber: row.PrNummer,
-      IsPicked: row.Name ? 1 : 0,
       Name: row.Name,
       WrittenGrade: row.NoteSchriftlich,
       OralGrade: row.NoteMuendlich,
@@ -350,9 +349,11 @@ export function legacyToTables(
 
   const results: ExamResultRow[] = [];
   const assigned = new Set<string>();
+  // A chosen subject has a name. The old flag IsPicked does not tell: it was
+  // only ever set for the two Leistungskurse, never for P3–P5.
   for (const row of rows.exams) {
     const slot = SLOTS[(row.SubjectNumber ?? 0) - 1];
-    if (!slot || assigned.has(slot) || !live(row) || !row.IsPicked) continue;
+    if (!slot || assigned.has(slot) || !live(row)) continue;
     const subject = subjectOf(row.Name);
     if (!subject || subject.row.exam_slot) continue;
     subject.row.exam_slot = slot;

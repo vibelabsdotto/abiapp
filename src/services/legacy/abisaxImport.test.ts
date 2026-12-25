@@ -60,10 +60,9 @@ const rows = (extra: Partial<LegacyRows> = {}): LegacyRows => ({
   ...extra,
 });
 
-const exam = (SubjectNumber: number, Name: string, extra = {}) => ({
+const exam = (SubjectNumber: number, Name: string | null, extra = {}) => ({
   SubjectNumber,
   Name,
-  IsPicked: 1,
   WrittenGrade: null,
   OralGrade: null,
   AdditionalOralGrade: null,
@@ -161,7 +160,8 @@ describe("legacyToTables", () => {
         exams: [
           exam(1, "Mathe", { WrittenGrade: 11, AdditionalOralGrade: 13 }),
           exam(4, "Ethik", { OralGrade: 8 }),
-          exam(5, "Kunst", { IsPicked: 0, OralGrade: 5 }),
+          exam(3, null),
+          exam(5, "Kunst", { OralGrade: 0 }),
         ],
         goals: [
           { SubjectName: "Kunst", Semester: 3, GoalGrade: 13, DeletedAt: null },
@@ -199,7 +199,7 @@ describe("legacyToTables", () => {
       ["exam", 14, "2026-11-20"],
     ]);
     const kunst = find(data, "Kunst");
-    expect(kunst.row.exam_slot).toBeNull();
+    expect(kunst.row.exam_slot).toBe("P5");
     expect(kunst.courses[1]!.official_points).toBe(9);
     expect(kunst.courses[2]!.target_points).toBe(13);
     // 0 points is a grade, an unset date is none.
@@ -209,6 +209,7 @@ describe("legacyToTables", () => {
     expect(data.exam_results).toEqual([
       { slot: "P1", main_points: 11, oral_points: 13, updated_at: NOW },
       { slot: "P4", main_points: 8, oral_points: null, updated_at: NOW },
+      { slot: "P5", main_points: 0, oral_points: null, updated_at: NOW },
     ]);
     expect(issuesOf(data).errors).toEqual([]);
   });
