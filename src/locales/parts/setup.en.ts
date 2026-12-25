@@ -51,8 +51,10 @@ export const setupEN = {
     exportBackup: "Export backup",
     importBackup: "Import backup",
     deleteAll: "Delete all data",
+    usageStats: "Usage statistics",
+    usageStatsSubtitle: "Without grades and subjects",
     dataFooter:
-      "The backup is a file with all subjects, grades and exams. Save it outside the app, then you can restore everything on a new phone.",
+      "The backup is a file with all subjects, grades and exams. Save it outside the app, then you can restore everything on a new phone.\n\nUsage statistics show us which parts of the app you use, so we can improve them. Your grades, points and subjects are never included.",
     exportFailed: "Export failed",
     importTitle: "Replace your data?",
     importMessage:

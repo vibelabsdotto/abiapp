@@ -28,6 +28,16 @@ export const onboardingDE = {
       start: "Los geht's",
       restore: "Backup wiederherstellen",
     },
+    // Once after the update from AbiSax 1.x; the old grades stay behind.
+    abisax: {
+      title: "Sorry, deine alten Noten sind weg",
+      message:
+        "Aus AbiSax ist AbiApp geworden, komplett neu gebaut. Deine Noten sind dabei nicht mit umgezogen. Trag sie einmal neu ein, dann siehst du wieder, wo du stehst.",
+      states: "Rechnet für alle 16 Bundesländer",
+      goal: "Zeigt dir, was du für dein Ziel noch brauchst",
+      account: "Kein Konto mehr nötig",
+      continue: "Neue App einrichten",
+    },
     // Fixed example values inside the phone of the intro.
     demo: {
       german: "Deutsch",
