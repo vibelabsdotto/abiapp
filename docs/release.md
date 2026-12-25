@@ -13,7 +13,7 @@ Store-Builds baut `vibe-release` (Repo `vibelabsdotto/vibe-release`), OTA-Update
 
 ## Voraussetzungen im Checkout
 
-`.env.local` mit `EXPO_PUBLIC_VIBEUPDATE_APP_ID`, `EXPO_PUBLIC_FEATURAMA_API_KEY`, `GOOGLE_SERVICE_INFO_PLIST`, `GOOGLE_SERVICES_JSON` (absolute Pfade in den Vault `secrets/abiapp/`). `release.json` `requiredEnv` bricht ohne sie ab. `asc auth status` und `gpc` angemeldet.
+`.env.local` mit `EXPO_PUBLIC_VIBEUPDATE_APP_ID`, `EXPO_PUBLIC_FEATURAMA_API_KEY`, `EXPO_PUBLIC_OPENPANEL_CLIENT_ID`, `EXPO_PUBLIC_OPENPANEL_CLIENT_ID_QA`, `GOOGLE_SERVICE_INFO_PLIST`, `GOOGLE_SERVICES_JSON` (absolute Pfade in den Vault `secrets/abiapp/`). `release.json` `requiredEnv` bricht ohne sie ab. `asc auth status` und `gpc` angemeldet.
 
 ## Store-Build (ein Befehl je Plattform)
 

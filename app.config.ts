@@ -86,7 +86,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     supportsTablet: true,
     bundleIdentifier: "com.max.mannstein.abisax",
     // Store build numbers; vibe-release raises them past the store maximum.
-    buildNumber: "24",
+    buildNumber: "25",
     // iOS 18+/26 home-screen appearances: the same ink tile in light and
     // dark, grayscale on black for tinted (the system applies the tint).
     icon: {
@@ -110,7 +110,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: "com.max.mannstein.abisax",
-    versionCode: 21,
+    versionCode: 22,
     // No ads: keep Firebase Analytics from reading the advertising ID.
     // SYSTEM_ALERT_WINDOW comes from the prebuild template; the app draws no
     // overlays over other apps.
