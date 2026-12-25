@@ -3,10 +3,12 @@
 
 import { Alert } from "react-native";
 import * as Haptics from "expo-haptics";
+import Toast from "react-native-toast-message";
 
-import { evaluate } from "@domain/index";
+import type { AbiturEvaluation } from "@domain/model";
 import { t } from "@locales/index";
 import { useCourseStore } from "@stores/courseStore";
+import { evaluateCached } from "@stores/engineInput";
 import { getEngineInputSnapshot } from "@stores/setupActions";
 
 import { formatDelta } from "@components/overview/data";
@@ -14,18 +16,33 @@ import { showError, showInfo } from "@components/overview/feedback";
 
 import type { Inclusion } from "./matrix";
 
-function blockIPointsNow(): number | null {
+/** Result of the stored data (shares the screen's cached result). */
+function evaluationNow(): AbiturEvaluation | null {
   const input = getEngineInputSnapshot();
-  if (!input) return null;
-  try {
-    return evaluate(input).blockI.points;
-  } catch {
-    return null;
-  }
+  return input ? (evaluateCached(input).value ?? null) : null;
 }
 
-function announce(before: number | null): void {
-  const after = blockIPointsNow();
+const blockIPointsNow = () => evaluationNow()?.blockI.points ?? null;
+
+function announce(previous: AbiturEvaluation | null): void {
+  const before = previous?.blockI.points ?? null;
+  const current = evaluationNow();
+  // More points, but no Abitur: say that first.
+  if (
+    current?.total.passed === false &&
+    previous !== null &&
+    previous.total.passed !== false
+  ) {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    Toast.show({
+      type: "error",
+      text1: t("abitur.blockI.nowFailed"),
+      text2: t("abitur.blockI.nowFailedHint"),
+      visibilityTime: 6000,
+    });
+    return;
+  }
+  const after = current?.blockI.points ?? null;
   if (after === null) return;
   if (before === null || before === after) {
     showInfo(t("abitur.blockI.unchanged", { points: after }));
@@ -44,7 +61,7 @@ export async function setCourseInclusion(
   halfYear: number,
   inclusion: Inclusion,
 ): Promise<void> {
-  const before = blockIPointsNow();
+  const before = evaluationNow();
   try {
     void Haptics.selectionAsync();
     await useCourseStore
@@ -69,10 +86,7 @@ export function confirmResetInclusions(
         void (async () => {
           const before = blockIPointsNow();
           try {
-            const { setInclusion } = useCourseStore.getState();
-            for (const { subjectId, halfYear } of overrides) {
-              await setInclusion(subjectId, halfYear, "auto");
-            }
+            await useCourseStore.getState().resetInclusions(overrides);
             void Haptics.notificationAsync(
               Haptics.NotificationFeedbackType.Success,
             );

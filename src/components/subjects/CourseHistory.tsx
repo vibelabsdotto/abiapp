@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Check, Minus } from "lucide-react-native";
 
 import { Icon, PointsBadge } from "@components/ui";
+import { useShortHalfYear } from "@hooks/useRuleset";
 import { useTranslation } from "@locales/index";
 import { useThemeStore } from "@stores/themeStore";
 import { FontScale, Radius, Type } from "@constants/typography";
@@ -29,6 +30,7 @@ export const CourseHistory = ({
 }: CourseHistoryProps) => {
   const colors = useThemeStore((state) => state.colors);
   const { t, locale } = useTranslation();
+  const short = useShortHalfYear();
 
   return (
     <View style={styles.row}>
@@ -75,7 +77,7 @@ export const CourseHistory = ({
                 { color: isSelected ? colors.accent : colors.textSecondary },
               ]}
             >
-              {cell.label}
+              {short(cell.label, cell.halfYear)}
             </Text>
             <PointsBadge
               points={cell.value.points}
@@ -86,12 +88,7 @@ export const CourseHistory = ({
             />
             <View style={styles.mark}>
               {!cell.taken ? (
-                <Icon
-                  sf="minus"
-                  fallback={Minus}
-                  size={13}
-                  color={colors.textTertiary}
-                />
+                <Icon icon={Minus} size={16} color={colors.textTertiary} />
               ) : !hasEvaluation ? null : cell.included ? (
                 weight > 1 ? (
                   <Text
@@ -108,10 +105,9 @@ export const CourseHistory = ({
                   </Text>
                 ) : (
                   <Icon
-                    sf="checkmark"
-                    fallback={Check}
-                    size={13}
-                    weight="bold"
+                    icon={Check}
+                    size={16}
+
                     color={colors.success}
                   />
                 )
@@ -149,7 +145,7 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   mark: {
-    height: 16,
+    minHeight: 16,
     alignItems: "center",
     justifyContent: "center",
   },

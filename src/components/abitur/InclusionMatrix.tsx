@@ -1,14 +1,14 @@
 // InclusionMatrix - Block I as subjects x half-years. Counted courses sit on
-// an ink tint, others are dimmed; a lock marks mandatory courses, a pin the
-// student's own choice. Tap a cell: native menu Automatisch / Immer / Nie.
+// the page colour (white/black) inside the grey card, others are dimmed; a small square marks mandatory courses,
+// an ink dot the student's own choice. Tap a cell: native menu Automatisch / Immer / Nie.
 
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Lock, Pin, PinOff } from "lucide-react-native";
 
 import { NativeMenu, type NativeMenuAction } from "@components/common";
-import { Chip, Icon, PointsBadge, formatDecimal } from "@components/ui";
+import { Chip, PointsBadge, formatDecimal } from "@components/ui";
 import type { RulesetSummary } from "@domain/model";
+import { useShortHalfYear } from "@hooks/useRuleset";
 import { useTranslation } from "@locales/index";
 import { useThemeStore } from "@stores/themeStore";
 import { FontScale, Radius, Type } from "@constants/typography";
@@ -27,6 +27,7 @@ interface InclusionMatrixProps {
 export const InclusionMatrix = ({ rows, ruleset }: InclusionMatrixProps) => {
   const colors = useThemeStore((state) => state.colors);
   const { t } = useTranslation();
+  const short = useShortHalfYear();
 
   return (
     <View style={[styles.card, { backgroundColor: colors.card }]}>
@@ -40,10 +41,11 @@ export const InclusionMatrix = ({ rows, ruleset }: InclusionMatrixProps) => {
         >
           {t("abitur.blockI.subject")}
         </Text>
-        {ruleset.halfYears.map((label) => (
+        {ruleset.halfYears.map((label, halfYear) => (
           <Text
             key={label}
             maxFontSizeMultiplier={FontScale.chip}
+            accessibilityLabel={label}
             numberOfLines={1}
             adjustsFontSizeToFit
             style={[
@@ -52,7 +54,7 @@ export const InclusionMatrix = ({ rows, ruleset }: InclusionMatrixProps) => {
               { color: colors.textSecondary },
             ]}
           >
-            {label}
+            {short(label, halfYear)}
           </Text>
         ))}
       </View>
@@ -72,7 +74,7 @@ export const InclusionMatrix = ({ rows, ruleset }: InclusionMatrixProps) => {
             {row.weight > 1 ? (
               <Chip
                 label={`×${row.weight}`}
-                tone="accent"
+                tone="neutral"
                 accessibilityLabel={t("abitur.cell.spokenWeight", {
                   weight: row.weight,
                 })}
@@ -208,7 +210,7 @@ const MatrixCell = ({ cell, subjectName, halfYearLabel }: MatrixCellProps) => {
           accessibilityHint={t("abitur.cell.hint")}
           style={[
             styles.cell,
-            isIncluded && { backgroundColor: colors.accentLight },
+            isIncluded && { backgroundColor: colors.background },
           ]}
         >
           <PointsBadge
@@ -220,14 +222,12 @@ const MatrixCell = ({ cell, subjectName, halfYearLabel }: MatrixCellProps) => {
             dimmed={!isIncluded}
           />
           {mandatory ? (
-            <View style={styles.markerRight}>
-              <Icon
-                sf="lock.fill"
-                fallback={Lock}
-                size={8}
-                color={colors.textSecondary}
-              />
-            </View>
+            <View
+              style={[
+                styles.markerRight,
+                { backgroundColor: colors.textSecondary },
+              ]}
+            />
           ) : null}
           {inclusion !== "auto" ? (
             <View
@@ -235,14 +235,7 @@ const MatrixCell = ({ cell, subjectName, halfYearLabel }: MatrixCellProps) => {
                 styles.markerLeft,
                 { backgroundColor: colors.accent, borderColor: colors.card },
               ]}
-            >
-              <Icon
-                sf={inclusion === "include" ? "pin.fill" : "pin.slash.fill"}
-                fallback={inclusion === "include" ? Pin : PinOff}
-                size={8}
-                color={colors.accentForeground}
-              />
-            </View>
+            />
           ) : null}
         </View>
       }
@@ -258,18 +251,25 @@ export const MatrixLegend = () => {
     <View style={styles.legend}>
       <View style={styles.legendItem}>
         <View
-          style={[styles.legendSwatch, { backgroundColor: colors.accentLight }]}
+          style={[
+            styles.legendSwatch,
+            {
+              backgroundColor: colors.background,
+              borderColor: colors.textTertiary,
+            },
+          ]}
         />
         <Text style={[Type.caption1, { color: colors.textSecondary }]}>
           {t("abitur.blockI.legend.included")}
         </Text>
       </View>
       <View style={styles.legendItem}>
-        <Icon
-          sf="lock.fill"
-          fallback={Lock}
-          size={10}
-          color={colors.textSecondary}
+        <View
+          style={[
+            styles.markerRight,
+            styles.legendMark,
+            { backgroundColor: colors.textSecondary },
+          ]}
         />
         <Text style={[Type.caption1, { color: colors.textSecondary }]}>
           {t("abitur.blockI.legend.mandatory")}
@@ -281,14 +281,7 @@ export const MatrixLegend = () => {
             styles.legendPin,
             { backgroundColor: colors.accent, borderColor: colors.card },
           ]}
-        >
-          <Icon
-            sf="pin.fill"
-            fallback={Pin}
-            size={8}
-            color={colors.accentForeground}
-          />
-        </View>
+        />
         <Text style={[Type.caption1, { color: colors.textSecondary }]}>
           {t("abitur.blockI.legend.manual")}
         </Text>
@@ -357,8 +350,10 @@ const styles = StyleSheet.create({
   },
   name: {
     flexDirection: "row",
+    // Small phones: the weight moves below a name that needs the whole line.
+    flexWrap: "wrap",
     alignItems: "center",
-    gap: 6,
+    columnGap: 6,
     paddingRight: 4,
   },
   nameText: {
@@ -381,21 +376,31 @@ const styles = StyleSheet.create({
     borderTopWidth: 2,
     borderRadius: 1,
   },
+  /** Pflicht: a small square in the corner (no icon at this size). */
   markerRight: {
     position: "absolute",
     top: 3,
     right: 3,
+    width: 5,
+    height: 5,
+    borderRadius: 1,
   },
+  /** Manually set: a solid ink dot on the cell corner. */
   markerLeft: {
     position: "absolute",
-    top: -3,
-    left: -1,
-    width: 15,
-    height: 15,
-    borderRadius: 7.5,
+    top: -2,
+    left: 0,
+    width: 9,
+    height: 9,
+    borderRadius: 4.5,
     borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
+  },
+  legendMark: {
+    position: "relative",
+    top: 0,
+    right: 0,
+    width: 7,
+    height: 7,
   },
   legend: {
     flexDirection: "row",
@@ -413,14 +418,12 @@ const styles = StyleSheet.create({
     width: 18,
     height: 14,
     borderRadius: 4,
+    borderWidth: 1,
   },
   legendPin: {
-    width: 15,
-    height: 15,
-    borderRadius: 7.5,
-    borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
+    width: 10,
+    height: 10,
+    borderRadius: 5,
   },
   legendNotTaken: {
     width: 14,
