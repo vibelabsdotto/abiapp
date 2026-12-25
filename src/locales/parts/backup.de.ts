@@ -4,7 +4,7 @@
 export const backupDE = {
   // After the update from AbiSax 1.x.
   legacyImport: {
-    title: "Deine Noten aus AbiSax sind noch da",
+    title: "Deine AbiSax-Noten sind noch da",
     contents:
       "Fächer: {{subjects}}, Noten: {{grades}}, Halbjahresergebnisse: {{results}}",
     year: "Wann machst du dein Abitur?",

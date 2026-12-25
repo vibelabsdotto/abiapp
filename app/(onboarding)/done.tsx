@@ -58,7 +58,9 @@ export default function OnboardingDoneScreen() {
   const [saving, setSaving] = useState<"grade" | "overview" | null>(null);
   const { ruleset } = useRuleset();
   const past = usePastHalfYears();
-  const finished = past.length === ruleset?.halfYears.length;
+  // Grades are already there after taking them over from AbiSax.
+  const hasGrades = useCourseStore((state) => state.grades.length > 0);
+  const finished = hasGrades || past.length === ruleset?.halfYears.length;
   const finishing = useRef(false);
   useVisit("done");
   useFocusEffect(useCallback(() => discardProfileDraft(), []));
@@ -84,7 +86,7 @@ export default function OnboardingDoneScreen() {
   return (
     <OnboardingStep
       title={title}
-      // All half-years done: no grade left to enter, only exams.
+      // All half-years done or grades taken over: no first grade to enter.
       primary={
         finished
           ? {

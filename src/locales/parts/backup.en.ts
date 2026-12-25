@@ -2,7 +2,7 @@
 
 export const backupEN = {
   legacyImport: {
-    title: "Your grades from AbiSax are still here",
+    title: "Your AbiSax grades are still here",
     contents:
       "Subjects: {{subjects}}, grades: {{grades}}, half-year results: {{results}}",
     year: "When do you take your Abitur?",
