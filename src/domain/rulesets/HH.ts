@@ -467,20 +467,9 @@ export const HH_2027: Ruleset = {
       url: "https://www.landesrecht-hamburg.de/bsha/document/jlr-NNLHH000066DF",
     },
     {
-      title:
-        "APO-AH § 32 Allgemeine Hochschulreife (Normtext, landesrecht.online)",
-      section: "§ 32 Abs. 2, 3, 5",
-      url: "https://www.landesrecht.online/HH/APO-AH/32",
-    },
-    {
       title: "APO-AH Anlage 4 Berechnung Block 1 und Block 2",
       section: "Anlage 4",
-      url: "https://www.landesrecht.online/HH/APO-AH/Anlage_4",
-    },
-    {
-      title: "APO-AH § 7 Belegverpflichtungen",
-      section: "§ 7 Abs. 1–3",
-      url: "https://www.landesrecht.online/HH/APO-AH/7",
+      url: "https://www.landesrecht-hamburg.de/bsha/document/jlr-NNLHH000066DFNN00000000253",
     },
     {
       title:

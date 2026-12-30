@@ -140,7 +140,8 @@ export const onboardingEN = {
       blockII: "Block II",
       blockIIText: "Abitur exams, up to 300 points",
       basis: "Legal basis",
-      basisFooter: "Tap a source to open it.",
+      basisFooter:
+        "Tap a source to open it. AbiApp is independent and does not represent a government entity.",
     },
     subjects: {
       title: "Which subjects do you take?",

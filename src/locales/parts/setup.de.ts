@@ -77,10 +77,12 @@ export const setupDE = {
     deleteFinalConfirm: "Endgültig löschen",
     deleteDone: "Alle Daten gelöscht",
     rate: "AbiApp bewerten",
+    rulesSources: "Regeln und Quellen",
     openSource: "Quellcode auf GitHub",
     privacyPolicy: "Datenschutz",
     imprint: "Impressum",
-    disclaimer: "Ohne Gewähr. Maßgeblich ist deine Schule.",
+    disclaimer:
+      "AbiApp ist unabhängig und keine App einer Behörde. Ohne Gewähr. Maßgeblich ist deine Schule.",
     join: "Mitmachen",
     clipping: "Mit TikTok Geld verdienen",
     clippingSubtitle: "30 € pro Account im Monat",

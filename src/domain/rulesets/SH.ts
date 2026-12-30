@@ -431,11 +431,6 @@ const OAPVO = {
   section: "§§ 6, 7, 9, 12, 13, 22, 28, 30–33, 40, Anlagen 2, 2.1, 4",
   url: "https://www.gesetze-rechtsprechung.sh.juris.de/perma?j=GymOAbiPrO_SH",
 };
-const OAPVO_32 = {
-  title: "OAPVO § 32 Berechnung von Block I (Normtext, landesrecht.online)",
-  section: "§ 32 Abs. 1–4, § 33, Anlage 4",
-  url: "https://www.landesrecht.online/SH/OAPVO/32",
-};
 const FAQ = {
   title: "MBWFK: FAQ eA-Fächer ab Q1 2025 und Abiturprüfung ab 2027 (02/2025)",
   section: "Fragen 1, 2, 5–7, 9",
@@ -453,7 +448,6 @@ export const SH_2027 = sh(
   2027,
   [
     OAPVO,
-    OAPVO_32,
     {
       title: "OAPVO, Übergangsbestimmung",
       section: "§ 40 Abs. 5",
@@ -471,7 +465,6 @@ export const SH_2028 = sh(
   null,
   [
     OAPVO,
-    OAPVO_32,
     FAQ,
     {
       title: "MBWFK: Oberstufen-Verordnung, Verbandsanhörung",

@@ -298,6 +298,6 @@ export const overviewEN = {
     sources: "Sources",
     openFailed: "Could not open the link",
     disclaimer:
-      "No guarantee. Your school and your state's regulation are authoritative.",
+      "AbiApp does not represent a government entity and is not affiliated with any ministry, school authority or school. The rules come from the linked sources. No guarantee. Your school and your state's regulation are authoritative.",
   },
 };

@@ -337,7 +337,7 @@ export const SL_2027: Ruleset = {
     {
       title: "GOS-VO Anlage 7: Prüfungsergebnis in vierfacher Wertung",
       section: "Anlage 7 (zu § 50 Abs. 3)",
-      url: "https://recht.saarland.de/jportal/docs/anlage/norm/sl/5f86b64b-4108-410e-9baa-c81283f9356e-223-2-103+2007+1315+anlage7-v3.pdf",
+      url: "https://recht.saarland.de/bssl/document/jlr-NNLSL0000A114NN00000000210",
     },
     {
       title: "MBK Saarland: Abitur (Gymnasiale Oberstufe)",

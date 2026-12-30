@@ -302,6 +302,6 @@ export const overviewDE = {
     sources: "Quellen",
     openFailed: "Link konnte nicht geöffnet werden",
     disclaimer:
-      "Ohne Gewähr. Maßgeblich sind deine Schule und die Verordnung deines Landes.",
+      "AbiApp ist keine App einer Behörde und steht in keiner Verbindung zu Ministerien, Schulbehörden oder Schulen. Die Regeln stammen aus den verlinkten Quellen. Ohne Gewähr. Maßgeblich sind deine Schule und die Verordnung deines Landes.",
   },
 };

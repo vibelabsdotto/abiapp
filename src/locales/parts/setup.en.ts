@@ -77,10 +77,12 @@ export const setupEN = {
     deleteFinalConfirm: "Delete permanently",
     deleteDone: "All data deleted",
     rate: "Rate AbiApp",
+    rulesSources: "Rules and sources",
     openSource: "Source code on GitHub",
     privacyPolicy: "Privacy",
     imprint: "Legal notice",
-    disclaimer: "No guarantee. Your school's decision is what counts.",
+    disclaimer:
+      "AbiApp is independent and does not represent a government entity. No guarantee. Your school's decision is what counts.",
     join: "Join in",
     clipping: "Earn money with TikTok",
     clippingSubtitle: "€30 per account per month",

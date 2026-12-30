@@ -146,7 +146,8 @@ export const onboardingDE = {
       blockII: "Block II",
       blockIIText: "Abiturprüfungen, bis 300 Punkte",
       basis: "Grundlage",
-      basisFooter: "Tippe auf eine Quelle, um sie zu öffnen.",
+      basisFooter:
+        "Tippe auf eine Quelle, um sie zu öffnen. AbiApp ist unabhängig und keine App einer Behörde.",
     },
     subjects: {
       title: "Welche Fächer hast du?",

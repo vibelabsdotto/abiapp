@@ -508,11 +508,6 @@ export const HB_2027: Ruleset = {
       section: "§§ 2, 7–10a, 12, 13, Anlage 1",
       url: "https://www.transparenz.bremen.de/metainformationen/verordnung-ueber-die-gymnasiale-oberstufe-gyo-vo-vom-1-august-2005-130143?template=20_gp_ifg_meta_detail_d",
     },
-    {
-      title: "Senator für Kinder und Bildung: Wege zum Abitur 2026/27",
-      section: "Das Abitur: Bedingungen und Durchführung",
-      url: "https://bildung.bremen.de/sixcms/media.php/13/Wege%20zum%20Abitur_2026_27.pdf",
-    },
   ],
   totalMinPoints: 300,
   blockI: {

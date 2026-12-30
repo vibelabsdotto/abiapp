@@ -28,6 +28,7 @@ import {
   Map as MapIcon,
   Palette,
   RotateCcw,
+  Scale,
   ScrollText,
   Share2,
   Star,
@@ -525,6 +526,12 @@ export default function SettingsScreen() {
       </Section>
 
       <Section title={t("settings.about")} separatorInset={48}>
+        <ListRow
+          title={t("settings.rulesSources")}
+          leading={<SettingsIcon icon={Scale} />}
+          chevron
+          onPress={() => open("/rules")}
+        />
         <ListRow
           title={t("settings.openSource")}
           leading={<SettingsIcon icon={CodeXml} />}
