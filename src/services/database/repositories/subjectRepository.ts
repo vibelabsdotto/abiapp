@@ -6,9 +6,12 @@ import type { SQLiteDatabase } from "expo-sqlite";
 import type { ExamSlot } from "@domain/model";
 import { createId } from "@utils/id";
 
+import { moveExamResults, type SlotAssignment } from "@utils/examResults";
+
 import { nowIso } from "../database";
 import { toSubjectRecord, type SubjectRow } from "../rows";
 import type { NewSubjectInput, SubjectPatch, SubjectRecord } from "../types";
+import { listExamResults, saveExamResult } from "./examRepository";
 
 export async function listSubjects(
   db: SQLiteDatabase,
@@ -17,17 +20,6 @@ export async function listSubjects(
     "SELECT * FROM subjects ORDER BY sort_order, created_at",
   );
   return rows.map(toSubjectRecord);
-}
-
-export async function getSubject(
-  db: SQLiteDatabase,
-  id: string,
-): Promise<SubjectRecord | null> {
-  const row = await db.getFirstAsync<SubjectRow>(
-    "SELECT * FROM subjects WHERE id = ?",
-    id,
-  );
-  return row ? toSubjectRecord(row) : null;
 }
 
 async function nextSortOrder(db: SQLiteDatabase): Promise<number> {
@@ -120,10 +112,13 @@ export async function updateSubject(
 }
 
 /** Deletes the subject; courses and grades follow via ON DELETE CASCADE. */
+/** `resultSlot`: slot whose exam result belongs to the subject. */
 export async function deleteSubject(
   db: SQLiteDatabase,
   id: string,
+  resultSlot: ExamSlot | null,
 ): Promise<void> {
+  if (resultSlot) await saveExamResult(db, resultSlot, null, null);
   await db.runAsync("DELETE FROM subjects WHERE id = ?", id);
 }
 
@@ -145,13 +140,24 @@ export async function updateSortOrder(
 
 /**
  * Replaces all exam slot assignments. Slots are cleared first so swapping
- * two subjects never trips the UNIQUE constraint.
+ * two subjects never trips the UNIQUE constraint. Exam results move with
+ * their subjects; `owners` says whose they are.
  */
 export async function replaceExamSlots(
   db: SQLiteDatabase,
   assignment: Partial<Record<ExamSlot, string | null>>,
+  owners: SlotAssignment,
 ): Promise<void> {
   const now = nowIso();
+  const { kept } = moveExamResults(
+    await listExamResults(db),
+    owners,
+    assignment,
+  );
+  await db.runAsync("DELETE FROM exam_results");
+  for (const { slot, mainPoints, oralPoints } of kept) {
+    await saveExamResult(db, slot, mainPoints, oralPoints);
+  }
   await db.runAsync(
     "UPDATE subjects SET exam_slot = NULL, updated_at = ? WHERE exam_slot IS NOT NULL",
     now,

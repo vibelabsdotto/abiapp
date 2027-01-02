@@ -35,7 +35,6 @@ import {
   listSubjects,
   replaceElevatedSubjects,
   replaceExamSlots,
-  setSubjectExamSlot,
   updateGrade,
   updateSortOrder,
   updateSubject,
@@ -52,7 +51,15 @@ import {
   type SubjectRecord,
 } from "@services/database";
 
-import { defaultHalfYearsOf, requireRuleset } from "./domainAccess";
+import { resultOwners, type SlotAssignment } from "@utils/examResults";
+import { defaultSubjectColor } from "@utils/subjectColor";
+
+import {
+  defaultHalfYearsOf,
+  requireRuleset,
+  usableExamSlots,
+} from "./domainAccess";
+import { useExamStore } from "./examStore";
 import { useProfileStore } from "./profileStore";
 
 type Part = "subjects" | "courses" | "grades";
@@ -62,6 +69,12 @@ interface CourseState {
   courses: CourseRecord[];
   grades: GradeRecord[];
   isLoaded: boolean;
+  /**
+   * Bumped by every full load and reset (start, backup import, cloud copy,
+   * demo data, rules change): what changes with it is a baseline, never a
+   * new entry by the user (engagement prompts).
+   */
+  loadGeneration: number;
 
   load: () => Promise<void>;
   /** Re-reads the given tables (default: all three). */
@@ -79,19 +92,24 @@ interface CourseState {
     options?: { elevatedKeys?: readonly string[] },
   ) => Promise<SubjectRecord[]>;
   updateSubject: (id: string, patch: SubjectPatch) => Promise<void>;
-  /** Deletes the subject with all its courses and grades. */
+  /** Deletes the subject with its courses, grades and exam result. */
   removeSubject: (id: string) => Promise<void>;
   reorderSubjects: (orderedIds: readonly string[]) => Promise<void>;
   /** Sets "elevated" for exactly these subjects, "basic" for all others. */
   setElevatedSubjects: (subjectIds: readonly string[]) => Promise<void>;
-  /** Replaces all exam slot assignments (unlisted slots become empty). */
+  /**
+   * Replaces all exam slot assignments (unlisted slots become empty). Exam
+   * results move with their subjects. `owners`: whose results they are, for
+   * callers that change the exam variant first.
+   */
   assignExamSlots: (
     assignment: Partial<Record<ExamSlot, string | null>>,
+    owners?: SlotAssignment,
   ) => Promise<void>;
-  /** Moves one slot to a subject (or clears its slot with null). */
-  setExamSlot: (subjectId: string, slot: ExamSlot | null) => Promise<void>;
   /** Share of Klausuren in the half-year prognosis, 0..100. */
   setExamWeight: (subjectId: string, percent: number) => Promise<void>;
+  /** The same share for every subject. */
+  setExamWeightForAll: (percent: number) => Promise<void>;
 
   // Courses
   setCourseTaken: (
@@ -105,10 +123,24 @@ interface CourseState {
     halfYear: number,
     points: number | null,
   ) => Promise<void>;
+  /**
+   * One cell of "Bisherige Halbjahre": result and "nicht belegt" in one
+   * write. No analytics per cell: the number of results goes out once with
+   * onboarding_completed.
+   */
+  setPastResult: (
+    subjectId: string,
+    halfYear: number,
+    value: { points: number | null; taken: boolean },
+  ) => Promise<void>;
   setInclusion: (
     subjectId: string,
     halfYear: number,
     inclusion: CourseInclusion,
+  ) => Promise<void>;
+  /** Sets the given courses back to "auto" in one transaction. */
+  resetInclusions: (
+    courses: readonly { subjectId: string; halfYear: number }[],
   ) => Promise<void>;
   /** Half-year goal 0..15, null removes it. */
   setTargetPoints: (
@@ -168,6 +200,45 @@ const validateGrade = (
   assertOptionalDate(input.date);
 };
 
+/** Subject that owns the exam result of each slot in the saved setup. */
+export function savedResultOwners(): SlotAssignment {
+  const profile = useProfileStore.getState().profile;
+  return resultOwners(
+    useCourseStore.getState().subjects,
+    profile && usableExamSlots(profile),
+  );
+}
+
+/** Slot whose exam result belongs to the subject, null without a result. */
+export function examResultSlotOf(subjectId: string): ExamSlot | null {
+  const owners = savedResultOwners();
+  const result = useExamStore
+    .getState()
+    .results.find(({ slot }) => owners[slot] === subjectId);
+  return result?.slot ?? null;
+}
+
+/** Ids of subjects with grades, an official result, a goal or an exam result. */
+export function subjectsWithData(data: {
+  courses: readonly CourseRecord[];
+  grades: readonly GradeRecord[];
+  results: readonly { slot: string }[];
+  owners: SlotAssignment;
+}): Set<string> {
+  const ids = new Set<string>();
+  for (const grade of data.grades) ids.add(grade.subjectId);
+  for (const course of data.courses) {
+    if (course.officialPoints !== null || course.targetPoints !== null) {
+      ids.add(course.subjectId);
+    }
+  }
+  for (const { slot } of data.results) {
+    const owner = data.owners[slot];
+    if (owner) ids.add(owner);
+  }
+  return ids;
+}
+
 export const useCourseStore = create<CourseState>()((set, get) => {
   const refresh = async (parts: readonly Part[] = ALL_PARTS) => {
     set(await readParts(parts));
@@ -200,9 +271,15 @@ export const useCourseStore = create<CourseState>()((set, get) => {
     courses: [],
     grades: [],
     isLoaded: false,
+    loadGeneration: 0,
 
     load: async () => {
-      set({ ...(await readParts(ALL_PARTS)), isLoaded: true });
+      const parts = await readParts(ALL_PARTS);
+      set((state) => ({
+        ...parts,
+        isLoaded: true,
+        loadGeneration: state.loadGeneration + 1,
+      }));
     },
 
     refresh,
@@ -219,6 +296,15 @@ export const useCourseStore = create<CourseState>()((set, get) => {
         const created = await insertSubject(db, {
           ...input,
           examWeightPercent,
+          // `color: null` is an explicit "no colour"; without the field the
+          // subject gets its default colour.
+          color:
+            input.color !== undefined
+              ? input.color
+              : defaultSubjectColor(
+                  input,
+                  get().subjects.map((existing) => existing.color),
+                ),
         });
         await ensureCourses(db, created.id, count);
         return created;
@@ -246,10 +332,16 @@ export const useCourseStore = create<CourseState>()((set, get) => {
         return entry;
       });
       const count = ruleset.halfYears.length;
+      const usedColors = get().subjects.map((subject) => subject.color);
       const created = await writeTransaction(async (db) => {
         const result: SubjectRecord[] = [];
         for (const entry of entries) {
           if (existing.has(entry.key)) continue;
+          const color = defaultSubjectColor(
+            { catalogKey: entry.key, tags: entry.tags },
+            usedColors,
+          );
+          usedColors.push(color);
           const subject = await insertSubject(db, {
             catalogKey: entry.key,
             name: entry.name,
@@ -261,6 +353,7 @@ export const useCourseStore = create<CourseState>()((set, get) => {
                 ? "elevated"
                 : "basic",
             examWeightPercent: ruleset.defaults.examWeightPercent,
+            color,
           });
           await ensureCourses(db, subject.id, count, defaultHalfYearsOf(entry));
           result.push(subject);
@@ -287,8 +380,9 @@ export const useCourseStore = create<CourseState>()((set, get) => {
     },
 
     removeSubject: async (id) => {
-      await writeTransaction((db) => deleteSubject(db, id));
-      await refresh(ALL_PARTS);
+      const resultSlot = examResultSlotOf(id);
+      await writeTransaction((db) => deleteSubject(db, id, resultSlot));
+      await Promise.all([refresh(ALL_PARTS), useExamStore.getState().load()]);
     },
 
     reorderSubjects: async (orderedIds) => {
@@ -308,7 +402,7 @@ export const useCourseStore = create<CourseState>()((set, get) => {
       await refresh(["subjects"]);
     },
 
-    assignExamSlots: async (assignment) => {
+    assignExamSlots: async (assignment, owners = savedResultOwners()) => {
       const used = new Set<string>();
       for (const [slot, subjectId] of Object.entries(assignment)) {
         assertExamSlot(slot);
@@ -322,15 +416,11 @@ export const useCourseStore = create<CourseState>()((set, get) => {
         }
         used.add(subjectId);
       }
-      await writeTransaction((db) => replaceExamSlots(db, assignment));
-      await refresh(["subjects"]);
-    },
-
-    setExamSlot: async (subjectId, slot) => {
-      assertSubject(subjectId);
-      if (slot !== null) assertExamSlot(slot);
-      await writeTransaction((db) => setSubjectExamSlot(db, subjectId, slot));
-      await refresh(["subjects"]);
+      await writeTransaction((db) => replaceExamSlots(db, assignment, owners));
+      await Promise.all([
+        refresh(["subjects"]),
+        useExamStore.getState().load(),
+      ]);
     },
 
     setExamWeight: async (subjectId, percent) => {
@@ -339,6 +429,16 @@ export const useCourseStore = create<CourseState>()((set, get) => {
       await writeTransaction((db) =>
         updateSubject(db, subjectId, { examWeightPercent: percent }),
       );
+      await refresh(["subjects"]);
+    },
+
+    setExamWeightForAll: async (percent) => {
+      assertPercent(percent);
+      await writeTransaction(async (db) => {
+        for (const subject of get().subjects) {
+          await updateSubject(db, subject.id, { examWeightPercent: percent });
+        }
+      });
       await refresh(["subjects"]);
     },
 
@@ -353,9 +453,28 @@ export const useCourseStore = create<CourseState>()((set, get) => {
       }
     },
 
+    setPastResult: async (subjectId, halfYear, { points, taken }) => {
+      assertOptionalPoints(points, "Das Halbjahresergebnis");
+      await writeCourse(subjectId, halfYear, { officialPoints: points, taken });
+    },
+
     setInclusion: (subjectId, halfYear, inclusion) => {
       assertInclusion(inclusion);
       return writeCourse(subjectId, halfYear, { inclusion });
+    },
+
+    resetInclusions: async (courses) => {
+      const count = halfYearCount();
+      for (const { subjectId, halfYear } of courses) {
+        assertSubject(subjectId);
+        assertHalfYear(halfYear, count);
+      }
+      await writeTransaction(async (db) => {
+        for (const { subjectId, halfYear } of courses) {
+          await upsertCourse(db, subjectId, halfYear, { inclusion: "auto" });
+        }
+      });
+      await refresh(["courses"]);
     },
 
     setTargetPoints: (subjectId, halfYear, points) => {
@@ -392,6 +511,13 @@ export const useCourseStore = create<CourseState>()((set, get) => {
       await refresh(["grades"]);
     },
 
-    reset: () => set({ subjects: [], courses: [], grades: [], isLoaded: true }),
+    reset: () =>
+      set((state) => ({
+        subjects: [],
+        courses: [],
+        grades: [],
+        isLoaded: true,
+        loadGeneration: state.loadGeneration + 1,
+      })),
   };
 });

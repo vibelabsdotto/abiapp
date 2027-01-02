@@ -1,35 +1,36 @@
-// Onboarding step 1: Bundesland.
+// Onboarding: Bundesland. One tap chooses and advances.
 
 import React from "react";
-import { useRouter } from "expo-router";
 
-import {
-  ONBOARDING_STEPS,
-  ONBOARDING_TOTAL_STEPS,
-} from "@components/onboarding/steps";
+import { useOnboardingStep } from "@components/onboarding/steps";
 import { OnboardingStep, StatePicker } from "@components/setup";
+import type { StateCode } from "@domain/model";
 import { useProfileDraft } from "@hooks/useSetupDraft";
 import { useTranslation } from "@locales/index";
+import { useOnboardingStory } from "@stores/onboardingStory";
 
 export default function OnboardingStateScreen() {
-  const router = useRouter();
   const { t } = useTranslation();
+  // Another state needs its year and rules: also while editing the year
+  // page comes next and saves both.
+  const { progress, open } = useOnboardingStep("state");
   const state = useProfileDraft((draft) => draft.state);
   const setState = useProfileDraft((draft) => draft.setState);
+  const remember = useOnboardingStory((story) => story.chooseState);
+
+  const choose = (code: StateCode) => {
+    setState(code);
+    remember(code);
+    open("year");
+  };
 
   return (
     <OnboardingStep
       title={t("onboarding.state.title")}
-      step={ONBOARDING_STEPS.state}
-      totalSteps={ONBOARDING_TOTAL_STEPS}
       intro={t("onboarding.state.intro")}
-      primary={{
-        title: t("onboarding.next"),
-        disabled: state === null,
-        onPress: () => router.push("/(onboarding)/year"),
-      }}
+      {...progress}
     >
-      <StatePicker value={state} onChange={setState} />
+      <StatePicker value={state} onChange={choose} />
     </OnboardingStep>
   );
 }

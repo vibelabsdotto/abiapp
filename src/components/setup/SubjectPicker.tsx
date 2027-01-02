@@ -2,7 +2,7 @@
 // select), own subjects (custom or from another state's catalog) and an
 // inline form to add a subject with name and field.
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import {
   Platform,
   Pressable,
@@ -18,14 +18,19 @@ import {
   type NativeMenuAction,
 } from "@components/common/NativeMenu";
 import { Icon, ListRow, Section, SubjectAvatar } from "@components/ui";
+import type { MenuSymbol } from "@constants/menuIcons";
 import { Type } from "@constants/typography";
 import type { RulesetSummary, SubjectField } from "@domain/model";
-import { FIELD_ORDER, type CustomSubjectDraft } from "@hooks/useSetupFlows";
+import {
+  FIELD_ORDER,
+  type CustomSubjectDraft,
+  type TypedSubject,
+} from "@hooks/useSetupFlows";
 import { useTranslation } from "@locales/index";
 import type { SubjectRecord } from "@services/database";
 import { useThemeStore } from "@stores/themeStore";
 
-export const FIELD_SYMBOLS: Record<SubjectField, string> = {
+export const FIELD_SYMBOLS: Record<SubjectField, MenuSymbol> = {
   language: "character.book.closed",
   social: "person.3",
   science: "atom",
@@ -40,6 +45,9 @@ interface SubjectPickerProps {
   onToggleKey: (key: string) => void;
   custom: CustomSubjectDraft[];
   onToggleCustom: (key: string) => void;
+  /** Own subject in the form, not added yet. */
+  typed: TypedSubject;
+  onType: (typed: TypedSubject) => void;
   onAddCustom: (name: string, field: SubjectField) => void;
   onRemoveCustom: (key: string) => void;
   /** Saved subjects (to mark the ones with entries). */
@@ -53,6 +61,8 @@ export const SubjectPicker = ({
   onToggleKey,
   custom,
   onToggleCustom,
+  typed,
+  onType,
   onAddCustom,
   onRemoveCustom,
   subjects = [],
@@ -103,7 +113,7 @@ export const SubjectPicker = ({
 
       <Section
         title={t("setup.subjects.custom")}
-        footer={
+        info={
           hasOrphans
             ? t("setup.subjects.orphanFooter", { state: ruleset.stateName })
             : t("setup.subjects.customFooter")
@@ -152,21 +162,24 @@ export const SubjectPicker = ({
             />
           );
         })}
-        <CustomSubjectForm onAdd={onAddCustom} />
+        <CustomSubjectForm typed={typed} onType={onType} onAdd={onAddCustom} />
       </Section>
     </>
   );
 };
 
 const CustomSubjectForm = ({
+  typed,
+  onType,
   onAdd,
 }: {
+  typed: TypedSubject;
+  onType: (typed: TypedSubject) => void;
   onAdd: (name: string, field: SubjectField) => void;
 }) => {
   const { t } = useTranslation();
   const colors = useThemeStore((state) => state.colors);
-  const [name, setName] = useState("");
-  const [field, setField] = useState<SubjectField | null>(null);
+  const { name, field } = typed;
   const canAdd = name.trim().length > 0 && field !== null;
 
   const fieldActions: NativeMenuAction[] = FIELD_ORDER.map((item) => ({
@@ -179,15 +192,13 @@ const CustomSubjectForm = ({
   const submit = () => {
     if (!canAdd || field === null) return;
     onAdd(name, field);
-    setName("");
-    setField(null);
   };
 
   return (
     <View>
       <TextInput
         value={name}
-        onChangeText={setName}
+        onChangeText={(text) => onType({ name: text, field })}
         placeholder={t("setup.subjects.customName")}
         placeholderTextColor={colors.textTertiary}
         returnKeyType="done"
@@ -198,9 +209,9 @@ const CustomSubjectForm = ({
       />
       <View style={[styles.separator, { backgroundColor: colors.separator }]} />
       <NativeMenu
-        title={t("setup.subjects.chooseField")}
+        title={t("setup.subjects.customField")}
         actions={fieldActions}
-        onSelect={(id) => setField(id as SubjectField)}
+        onSelect={(id) => onType({ name, field: id as SubjectField })}
         fullWidth
         trigger={
           <ListRow
@@ -213,7 +224,7 @@ const CustomSubjectForm = ({
                     styles.pickerText,
                     { color: colors.textSecondary },
                   ]}
-                  numberOfLines={1}
+                  numberOfLines={2}
                 >
                   {field
                     ? t(`setup.subjects.fields.${field}`)
@@ -237,12 +248,7 @@ const CustomSubjectForm = ({
           !canAdd && styles.disabled,
         ]}
       >
-        <Icon
-          sf="plus.circle.fill"
-          fallback={Plus}
-          size={22}
-          color={colors.accent}
-        />
+        <Icon icon={Plus} size={24} color={colors.accent} />
         <Text style={[Type.body, { color: colors.accent }]}>
           {t("setup.subjects.addCustom")}
         </Text>

@@ -3,7 +3,6 @@
 // confirmation first (applyRulesChange).
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Alert } from "react-native";
 import { useRouter } from "expo-router";
 
 import { ScreenLayout } from "@components/common/ScreenLayout";
@@ -12,8 +11,8 @@ import {
   RulesetVersionPicker,
   YearPicker,
   applyRulesChange,
-  issueLines,
   showError,
+  showRulesChanged,
   showSuccess,
 } from "@components/setup";
 import { ModalHeader } from "@components/common/ModalHeader";
@@ -24,7 +23,7 @@ import {
   resolveDraftRuleset,
   useProfileDraft,
 } from "@hooks/useSetupDraft";
-import { useSetupModal } from "@hooks/useSetupModal";
+import { useEditorClose } from "@components/common/feedback";
 import { useTranslation } from "@locales/index";
 import { useProfileStore } from "@stores/profileStore";
 
@@ -52,7 +51,7 @@ export default function SetupProfileScreen() {
     [state, abiturYear, rulesetId],
   );
   const dirty = isProfileDraftDirty(draft, profile);
-  const { cancel, closeAfterSave, closing } = useSetupModal(dirty);
+  const { cancel, closeAfterSave, closing } = useEditorClose(dirty);
   const stateName =
     listStates().find((item) => item.code === state)?.name ?? "";
 
@@ -66,12 +65,7 @@ export default function SetupProfileScreen() {
         rulesetId: ruleset.id,
       });
       if (!result) return;
-      const warnings = result.issues.filter(
-        (issue) => issue.code !== "rules.halfYears.dataLoss",
-      );
-      if (warnings.length > 0) {
-        Alert.alert(t("setup.rulesChange.doneTitle"), issueLines(warnings));
-      } else {
+      if (!showRulesChanged(result)) {
         showSuccess(t("setup.rulesChange.doneTitle"));
       }
       closeAfterSave();

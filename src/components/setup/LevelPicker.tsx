@@ -49,8 +49,15 @@ export const LevelPicker = ({
   );
   const { min, max } = ruleset.elevatedSubjects;
   const count = elevatedIds.length;
-  const valid = count >= min && count <= max;
+  // "2 von 2 gewählt" only looks done when no rule blocks the choice.
+  const valid =
+    count >= min &&
+    count <= max &&
+    !issues.some((issue) => issue.severity === "error");
   const short = ruleset.levelNames.elevated.short;
+  // The chip already says "0 von 2 gewählt"; the engine's count message
+  // would repeat it.
+  const shown = issues.filter((issue) => issue.code !== "setup.elevated.count");
 
   if (subjects.length === 0) {
     return (
@@ -79,12 +86,17 @@ export const LevelPicker = ({
     <>
       <View style={styles.status}>
         <Text
-          style={[Type.subhead, styles.flex, { color: colors.textSecondary }]}
+          android_hyphenationFrequency="normal"
+          style={[Type.subhead, styles.title, { color: colors.textSecondary }]}
         >
           {title}
         </Text>
         <Chip
-          label={t("setup.levels.count", { count, need: needLabel(min, max) })}
+          label={
+            min === max
+              ? t("setup.levels.count", { count, need: min })
+              : t("setup.levels.selected", { count })
+          }
           tone={valid ? "success" : count > max ? "error" : "neutral"}
           size="medium"
         />
@@ -120,9 +132,9 @@ export const LevelPicker = ({
           );
         })}
       </Section>
-      {issues.length > 0 ? (
+      {shown.length > 0 ? (
         <View style={styles.issues}>
-          {issues.map((issue, index) => (
+          {shown.map((issue, index) => (
             <IssueBanner
               key={`${issue.code}-${index}`}
               severity={issue.severity}
@@ -138,13 +150,15 @@ export const LevelPicker = ({
 const styles = StyleSheet.create({
   status: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
-    gap: 12,
+    columnGap: 12,
+    rowGap: 6,
     paddingHorizontal: 4,
     marginBottom: -12,
   },
-  flex: {
-    flex: 1,
+  title: {
+    flexGrow: 1,
   },
   issues: {
     gap: 8,

@@ -18,10 +18,18 @@ import { useTranslation } from "@locales/index";
 import { useThemeStore } from "@stores/themeStore";
 import { Type } from "@constants/typography";
 
-import { allChecks, isMissingSubjectIssue, statusItems } from "./data";
+import { allChecks, setupFix, statusItems } from "./data";
 
 const openAbitur = () => router.navigate("/abitur");
-const openSubjectSetup = () => router.push("/setup/subjects" as Href);
+/** "Alle anzeigen": the Abitur tab scrolled to "Zulassung und Bestehen". */
+const openChecklist = () =>
+  router.navigate({ pathname: "/abitur", params: { focus: "checks" } });
+/** Wrong setup: straight to the step that fixes it. */
+const openIssue = (issue: Issue) => {
+  const fix = setupFix(issue);
+  if (fix) router.push(fix.href as Href);
+  else openAbitur();
+};
 
 export const StatusCard = ({
   evaluation,
@@ -44,12 +52,12 @@ export const StatusCard = ({
       : t("home.status.allPassed")
     : t("home.status.count", { passed, total: checks.length });
   const summaryIcon = allPassed
-    ? { sf: "checkmark.seal.fill" as const, fallback: BadgeCheck }
+    ? BadgeCheck
     : failed
-      ? { sf: "xmark.octagon.fill" as const, fallback: OctagonAlert }
-      : { sf: "circle.dashed" as const, fallback: CircleDashed };
+      ? OctagonAlert
+      : CircleDashed;
   const summaryColor = allPassed
-    ? colors.success
+    ? colors.text
     : failed
       ? colors.error
       : colors.textSecondary;
@@ -57,7 +65,7 @@ export const StatusCard = ({
   return (
     <Section
       title={t("home.status.title")}
-      action={{ title: t("home.status.all"), onPress: openAbitur }}
+      action={{ title: t("home.status.all"), onPress: openChecklist }}
       separatorInset={50}
     >
       <Pressable
@@ -69,20 +77,14 @@ export const StatusCard = ({
           pressed && { backgroundColor: colors.fill },
         ]}
       >
-        <Icon
-          sf={summaryIcon.sf}
-          fallback={summaryIcon.fallback}
-          size={22}
-          color={summaryColor}
-        />
+        <Icon icon={summaryIcon} size={24} color={summaryColor} />
         <Text style={[Type.body, styles.summaryText, { color: colors.text }]}>
           {summary}
         </Text>
         <Icon
-          sf="chevron.right"
-          fallback={ChevronRight}
-          size={13}
-          weight="bold"
+          icon={ChevronRight}
+          size={16}
+
           color={colors.textTertiary}
         />
       </Pressable>
@@ -90,9 +92,7 @@ export const StatusCard = ({
         <Pressable
           key={index}
           onPress={
-            item.kind === "issue" && isMissingSubjectIssue(item.issue)
-              ? openSubjectSetup
-              : openAbitur
+            item.kind === "issue" ? () => openIssue(item.issue) : openAbitur
           }
           style={({ pressed }) => pressed && { backgroundColor: colors.fill }}
         >
@@ -111,10 +111,9 @@ const IssueRow = ({ issue }: { issue: Issue }) => {
   const colors = useThemeStore((state) => state.colors);
   const { t } = useTranslation();
   const error = issue.severity === "error";
-  // Missing subject: the row opens the subject choice, say so.
-  const action = isMissingSubjectIssue(issue)
-    ? t("home.status.addSubject")
-    : null;
+  // The row opens the step that fixes it, say so.
+  const fix = setupFix(issue);
+  const action = fix ? t(fix.action) : null;
   return (
     <View
       accessible
@@ -123,14 +122,9 @@ const IssueRow = ({ issue }: { issue: Issue }) => {
       style={styles.issue}
     >
       <Icon
-        sf={
-          error
-            ? "exclamationmark.octagon.fill"
-            : "exclamationmark.triangle.fill"
-        }
-        fallback={error ? OctagonAlert : TriangleAlert}
-        size={22}
-        color={error ? colors.error : colors.warning}
+        icon={error ? OctagonAlert : TriangleAlert}
+        size={24}
+        color={error ? colors.error : colors.text}
       />
       <View style={styles.issueText}>
         <Text style={[Type.body, { color: colors.text }]}>{issue.message}</Text>

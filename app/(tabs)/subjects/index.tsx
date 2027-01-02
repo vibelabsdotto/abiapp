@@ -10,15 +10,19 @@ import { BookOpen } from "lucide-react-native";
 import { ScreenLayout } from "@components/common/ScreenLayout";
 import {
   EmptyState,
+  InfoNote,
   IssueBanner,
   PointsBadge,
   Section,
   formatDecimal,
   type ListRowMenu,
 } from "@components/ui";
-import { confirmRemoveSubject, showError } from "@components/subjects/actions";
+import {
+  confirmRemoveSubject,
+  showSaveError,
+} from "@components/subjects/actions";
 import { levelSectionTitle } from "@components/subjects/format";
-import { HalfYearPicker, toolbarIcon } from "@components/subjects/headers";
+import { HalfYearPicker } from "@components/subjects/headers";
 import { SubjectRow } from "@components/subjects/SubjectRow";
 import {
   useCourseOverview,
@@ -30,7 +34,7 @@ import { useTranslation } from "@locales/index";
 import type { SubjectRecord } from "@services/database";
 import { useCourseStore } from "@stores/courseStore";
 import { useThemeStore } from "@stores/themeStore";
-import { useToolbarTint } from "@constants/toolbarIcons";
+import { toolbarIcon, useToolbarTint } from "@constants/toolbarIcons";
 import { Type } from "@constants/typography";
 
 interface RowModel {
@@ -90,6 +94,7 @@ export default function SubjectsScreen() {
       count: cells.length,
       official: official.length,
       allOfficial: official.length === cells.length,
+      onlyEstimates: cells.every((cell) => cell.value.source === "estimate"),
     };
   }, [groups, selected]);
 
@@ -141,7 +146,7 @@ export default function SubjectsScreen() {
             title: t("subjects.menu.markTaken"),
             image: "checkmark.circle",
             onSelect: () => {
-              setCourseTaken(subject.id, selected, true).catch(showError);
+              setCourseTaken(subject.id, selected, true).catch(showSaveError);
             },
           },
         ];
@@ -204,7 +209,7 @@ export default function SubjectsScreen() {
         <ScreenLayout>
           <EmptyState
             fill
-            icon={{ sf: "books.vertical", fallback: BookOpen }}
+            icon={BookOpen}
             title={t("subjects.list.emptyTitle")}
             message={t("subjects.list.emptyMessage")}
             action={{ title: t("subjects.list.add"), onPress: addSubject }}
@@ -233,13 +238,22 @@ export default function SubjectsScreen() {
               <PointsBadge
                 points={Math.round(average.exact)}
                 exact={average.exact}
-                source={average.allOfficial ? "official" : "grades"}
+                source={
+                  average.allOfficial
+                    ? "official"
+                    : average.onlyEstimates
+                      ? "estimate"
+                      : "grades"
+                }
                 showDecimal
                 size="small"
               />
               <Text
-                style={[Type.footnote, { color: colors.textSecondary }]}
-                numberOfLines={2}
+                style={[
+                  Type.footnote,
+                  styles.summaryText,
+                  { color: colors.textSecondary },
+                ]}
               >
                 {t("subjects.list.average", { halfYear: label })}{" "}
                 {t("subjects.list.averageCount", { count: average.count })}
@@ -290,15 +304,11 @@ export default function SubjectsScreen() {
           </Section>
         ) : null}
 
-        <Text
-          style={[
-            Type.footnote,
-            styles.legend,
-            { color: colors.textSecondary },
-          ]}
-        >
-          {t("subjects.list.legend")}
-        </Text>
+        <InfoNote
+          topic={t("subjects.list.legendTopic")}
+          text={t("subjects.list.legend")}
+          style={styles.legend}
+        />
       </ScreenLayout>
     </>
   );
@@ -314,8 +324,11 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 4,
   },
+  summaryText: {
+    flexShrink: 1,
+  },
   legend: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
     paddingBottom: 8,
   },
 });

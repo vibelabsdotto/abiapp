@@ -11,7 +11,7 @@ import type { SubjectsSaveResult } from "@hooks/useSetupFlows";
 import { t, type LanguageCode } from "@locales/index";
 import { getRulesetSummary } from "@domain/index";
 import { useCourseStore } from "@stores/courseStore";
-import { errorMessage, tryDomain } from "@stores/domainAccess";
+import { tryDomain } from "@stores/domainAccess";
 import {
   changeRules,
   startSetup,
@@ -62,12 +62,10 @@ export const issueLines = (issues: Issue[], limit = 4): string => {
   if (issues.length > limit) {
     lines.push(t("setup.rulesChange.more", { count: issues.length - limit }));
   }
-  return lines.join("\n");
+  return lines.join("\n\n");
 };
 
-export const showError = (title: string, error: unknown) => {
-  Toast.show({ type: "error", text1: title, text2: errorMessage(error) });
-};
+export { showError } from "@components/common/feedback";
 
 export const showSuccess = (title: string, text?: string) => {
   void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -126,7 +124,7 @@ const dataLossText = (blocking: Issue[], nextRulesetId: string): string => {
     halfYears: halfYears.join(", "),
     subjects,
   });
-  return others.length > 0 ? `${sentence}\n${issueLines(others)}` : sentence;
+  return others.length > 0 ? `${sentence}\n\n${issueLines(others)}` : sentence;
 };
 
 /**
@@ -153,6 +151,19 @@ export async function applyRulesChange(
   if (!confirmed) return null;
   return changeRules({ ...input, allowDataLoss: true });
 }
+
+/**
+ * Says what a change of state, year or version did to the subjects; false
+ * when there is nothing to say (deleted entries were confirmed before).
+ */
+export const showRulesChanged = (result: RuleChangeResult): boolean => {
+  const warnings = result.issues.filter(
+    (issue) => issue.code !== "rules.halfYears.dataLoss",
+  );
+  if (warnings.length === 0) return false;
+  Alert.alert(t("setup.rulesChange.doneTitle"), issueLines(warnings));
+  return true;
+};
 
 /** Plural for the elevated level ("Leistungskurse", "eA-Fächer"). */
 export const elevatedPlural = (

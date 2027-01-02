@@ -6,8 +6,9 @@ import { StyleSheet, Text, View } from "react-native";
 import { router, type Href } from "expo-router";
 import { BookOpen, Plus } from "lucide-react-native";
 
-import { NativeMenu } from "@components/common";
+import { Button, NativeMenu } from "@components/common";
 import { EmptyState, Icon, useSubjectVisualResolver } from "@components/ui";
+import { usePastProgress } from "@hooks/usePastResults";
 import { useTranslation } from "@locales/index";
 import type { SubjectRecord } from "@services/database";
 import { useThemeStore } from "@stores/themeStore";
@@ -27,12 +28,13 @@ export const EmptyOverview = ({
   const colors = useThemeStore((state) => state.colors);
   const { t } = useTranslation();
   const visualFor = useSubjectVisualResolver();
+  const past = usePastProgress();
 
   if (subjects.length === 0) {
     return (
       <View style={[styles.card, { backgroundColor: colors.card }]}>
         <EmptyState
-          icon={{ sf: "books.vertical", fallback: BookOpen }}
+          icon={BookOpen}
           title={t("home.empty.noSubjectsTitle")}
           message={t("home.empty.noSubjectsMessage")}
           action={{
@@ -72,18 +74,21 @@ export const EmptyOverview = ({
             accessibilityLabel={t("home.empty.action")}
             style={[styles.button, { backgroundColor: colors.accent }]}
           >
-            <Icon
-              sf="plus"
-              fallback={Plus}
-              size={17}
-              color={colors.accentForeground}
-            />
+            <Icon icon={Plus} size={16} color={colors.accentForeground} />
             <Text style={[Type.headline, { color: colors.accentForeground }]}>
               {t("home.empty.action")}
             </Text>
           </View>
         }
       />
+      {past.total > 0 ? (
+        <Button
+          title={t("home.empty.past")}
+          variant="ghost"
+          onPress={() => router.push("/setup/history")}
+          style={styles.past}
+        />
+      ) : null}
     </View>
   );
 };
@@ -96,6 +101,11 @@ const styles = StyleSheet.create({
   },
   menu: {
     alignSelf: "center",
+  },
+  past: {
+    alignSelf: "center",
+    marginTop: 4,
+    marginBottom: -12,
   },
   button: {
     flexDirection: "row",

@@ -18,7 +18,9 @@ import {
   useSubjectVisualResolver,
 } from "@components/ui";
 import { Type } from "@constants/typography";
+import { levelNoun } from "@domain/index";
 import type {
+  CourseLevel,
   ExamComponentInfo,
   ExamSlot,
   Issue,
@@ -36,6 +38,12 @@ const CLEAR = "__clear";
 
 const capitalize = (text: string) =>
   text.length > 0 ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+
+/** "Leistungskurs" for the German texts, "LK" for the English ones. */
+const levelTerms = (ruleset: RulesetSummary, level: CourseLevel) => ({
+  level: levelNoun(ruleset.levelNames[level]),
+  short: ruleset.levelNames[level].short,
+});
 
 /** Short display name for narrow trailing values. */
 export const compactName = (subject: SubjectRecord): string => {
@@ -56,6 +64,8 @@ interface ExamPickerProps {
   issues: Issue[];
   assignedCount: number;
   requiredCount: number;
+  /** Opens the choice of the elevated courses. */
+  onOpenLevels?: () => void;
 }
 
 export const ExamPicker = ({
@@ -69,6 +79,7 @@ export const ExamPicker = ({
   issues,
   assignedCount,
   requiredCount,
+  onOpenLevels,
 }: ExamPickerProps) => {
   const { t } = useTranslation();
   const visualFor = useSubjectVisualResolver();
@@ -106,7 +117,7 @@ export const ExamPicker = ({
       if (entry && !entry.canBeExam) reason = t("setup.exams.notExam");
       else if (component.level !== "any" && subject.level !== component.level) {
         reason = t("setup.exams.wrongLevel", {
-          short: ruleset.levelNames[component.level].short,
+          ...levelTerms(ruleset, component.level),
         });
       }
       const usedIn = slotOf.get(subject.id);
@@ -149,8 +160,22 @@ export const ExamPicker = ({
     ];
   };
 
+  // Without courses on the elevated level those slots offer nothing.
+  const levelsMissing =
+    components.some((component) => component.level === "elevated") &&
+    !subjects.some((subject) => subject.level === "elevated");
+
   return (
     <>
+      {levelsMissing ? (
+        <IssueBanner
+          severity="info"
+          message={t("setup.exams.levelsFirst", {
+            levels: levelNoun(ruleset.levelNames.elevated, true),
+          })}
+          onPress={onOpenLevels}
+        />
+      ) : null}
       {ruleset.examVariants.length > 1 ? (
         <Section title={t("setup.exams.variant")}>
           {ruleset.examVariants.map((variant) => (
@@ -164,8 +189,12 @@ export const ExamPicker = ({
         </Section>
       ) : null}
 
+      {/* The screen title already says "Prüfungsfächer"; the section needs
+          its own only to set it apart from the variant choice. */}
       <Section
-        title={t("setup.exams.slots")}
+        title={
+          ruleset.examVariants.length > 1 ? t("setup.exams.slots") : undefined
+        }
         footer={t("setup.exams.assigned", {
           count: assignedCount,
           total: requiredCount,
@@ -178,7 +207,7 @@ export const ExamPicker = ({
             component.level === "any"
               ? undefined
               : t("setup.exams.needs", {
-                  short: ruleset.levelNames[component.level].short,
+                  ...levelTerms(ruleset, component.level),
                 });
           if (!needs) {
             return (

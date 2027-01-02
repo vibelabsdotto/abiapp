@@ -17,9 +17,11 @@ import {
 import * as SplashScreen from "expo-splash-screen";
 import * as SystemUI from "expo-system-ui";
 
+import { localDay } from "@services/clipping/clipping";
 import { initDatabase } from "@services/database/database";
-import { registerDevTools } from "@services/demo/devTools";
+import { loadAbiSaxNotice } from "@services/legacy/abisax";
 import { useLanguageStore } from "@stores/languageStore";
+import { useOnboardingStory } from "@stores/onboardingStory";
 import { usePreferencesStore } from "@stores/preferencesStore";
 import { loadAllStores } from "@stores/setupActions";
 import { useThemeStore } from "@stores/themeStore";
@@ -29,7 +31,13 @@ void SplashScreen.preventAutoHideAsync().catch(() => {
   // Already hidden (e.g. Fast Refresh); nothing to do.
 });
 
-registerDevTools();
+// Dev helpers on globalThis.__abiapp; the import is dropped from release
+// bundles together with the __DEV__ branch.
+if (__DEV__) {
+  void import("@services/demo/devTools").then(({ registerDevTools }) =>
+    registerDevTools(),
+  );
+}
 
 type PersistedStore = {
   persist: {
@@ -69,10 +77,13 @@ export const AppProvider = ({ children }: AppProviderProps) => {
       waitForHydration(useThemeStore),
       waitForHydration(useLanguageStore),
       waitForHydration(usePreferencesStore),
+      waitForHydration(useOnboardingStory),
+      loadAbiSaxNotice(),
       // Data stores read SQLite, so they hydrate after the migrations.
       initDatabase().then(loadAllStores),
     ])
       .then(() => {
+        usePreferencesStore.getState().recordActiveDay(localDay(new Date()));
         isAppReady = true;
         if (!cancelled) setIsReady(true);
       })
@@ -110,6 +121,7 @@ export const AppProvider = ({ children }: AppProviderProps) => {
     });
     const appState = AppState.addEventListener("change", (state) => {
       if (state === "active") {
+        usePreferencesStore.getState().recordActiveDay(localDay(new Date()));
         useLanguageStore.getState().updateSystemLanguage();
         useThemeStore.getState().updateSystemTheme();
       }

@@ -6,17 +6,16 @@
 
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { CircleCheck } from "lucide-react-native";
 
 import {
   Chip,
   HalfYearStrip,
-  Icon,
   ListRow,
   PointsBadge,
   SubjectAvatar,
   type ListRowMenu,
 } from "@components/ui";
+import { useExamSlotOf } from "@hooks/useRuleset";
 import { useTranslation } from "@locales/index";
 import type { SubjectRecord } from "@services/database";
 import { useThemeStore } from "@stores/themeStore";
@@ -50,6 +49,7 @@ export const SubjectRow = ({
 }: SubjectRowProps) => {
   const colors = useThemeStore((state) => state.colors);
   const { t, locale } = useTranslation();
+  const examSlot = useExamSlotOf()(subject);
 
   const cell = cells[selectedHalfYear];
   const value = cell?.value;
@@ -82,7 +82,7 @@ export const SubjectRow = ({
   const label = [
     subject.name,
     subject.level === "elevated" ? elevatedName : null,
-    subject.examSlot,
+    examSlot,
     spokenValue,
     status?.text,
   ]
@@ -103,19 +103,14 @@ export const SubjectRow = ({
       />
       {status ? (
         <View style={styles.status}>
-          {status.tone === "in" ? (
-            <Icon
-              sf="checkmark.circle.fill"
-              fallback={CircleCheck}
-              size={13}
-              color={colors.success}
-            />
-          ) : null}
           <Text
             style={[
               Type.caption1,
               styles.statusText,
-              { color: colors.textSecondary },
+              {
+                color:
+                  status.tone === "in" ? colors.text : colors.textSecondary,
+              },
             ]}
             numberOfLines={1}
           >
@@ -139,18 +134,16 @@ export const SubjectRow = ({
         />
       }
       badges={
-        subject.level === "elevated" || subject.examSlot ? (
+        subject.level === "elevated" || examSlot ? (
           <>
             {subject.level === "elevated" ? (
               <Chip
                 label={elevatedShort}
-                tone="accent"
+                tone="neutral"
                 accessibilityLabel={elevatedName}
               />
             ) : null}
-            {subject.examSlot ? (
-              <Chip label={subject.examSlot} tone="outline" />
-            ) : null}
+            {examSlot ? <Chip label={examSlot} tone="outline" /> : null}
           </>
         ) : undefined
       }
@@ -172,7 +165,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     flexWrap: "wrap",
-    columnGap: 10,
+    columnGap: 6,
     rowGap: 4,
   },
   status: {
